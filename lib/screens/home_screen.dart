@@ -46,14 +46,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   ]),
                   const SizedBox(height: 6),
                   Text(
-                    'From basic physics to robot kinematics. Change any variable and see what happens to the answer.',
+                    'Physics, electronics, robot kinematics and robot dynamics, from junior high to advanced university. '
+                    'Change any variable and see what happens to the answer.',
                     style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 18),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: SearchBar(
-                      hintText: 'Find a formula or topic, e.g. "wavelength", "torque", "atan2"',
+                      hintText: 'Find a formula or topic, e.g. "wavelength", "capacitor", "gear ratio", "inverse kinematics"',
                       leading: const Icon(Icons.search),
                       elevation: const WidgetStatePropertyAll(0),
                       onChanged: (v) => setState(() => query = v),

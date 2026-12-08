@@ -67,12 +67,17 @@ class ParamSlider extends StatelessWidget {
               overlayColor: accent.withValues(alpha: 0.12),
               trackHeight: 4,
             ),
-            child: Slider(
-              value: value.clamp(min, max),
-              min: min,
-              max: max,
-              onChanged: onChanged,
-            ),
+            // Screen readers announce e.g. "Battery voltage, V: 6.0 V" and the new value while sliding.
+            child: MergeSemantics(child: Semantics(
+              label: '$label, $symbol',
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                onChanged: onChanged,
+                semanticFormatterCallback: (v) => '${fmt(v, decimals)} $unit'.trim(),
+              ),
+            )),
           ),
         ],
       ),
@@ -101,7 +106,8 @@ class ReadoutBar extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final r in items)
-          Container(
+          // Read each result as one phrase: "Current: 60 mA".
+          MergeSemantics(child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,
@@ -129,7 +135,7 @@ class ReadoutBar extends StatelessWidget {
                 ),
               ],
             ),
-          ),
+          )),
       ],
     );
   }
@@ -137,12 +143,24 @@ class ReadoutBar extends StatelessWidget {
 
 /// Rounded canvas box that hosts a [CustomPainter].
 class CanvasBox extends StatelessWidget {
-  const CanvasBox({super.key, required this.painter, this.aspectRatio = 16 / 10});
+  const CanvasBox({super.key, required this.painter, this.aspectRatio = 16 / 10, this.semanticLabel});
   final CustomPainter painter;
   final double aspectRatio;
 
+  /// What the drawing shows, for screen readers. Defaults to the topic's description (see [LabDescription]).
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
+    final label = semanticLabel ?? LabDescription.of(context) ?? 'Interactive drawing.';
+    return Semantics(
+      image: true,
+      label: '$label The numbers next to the sliders and in the results describe what the drawing shows.',
+      child: ExcludeSemantics(child: _box(context)),
+    );
+  }
+
+  Widget _box(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: AspectRatio(
@@ -154,6 +172,18 @@ class CanvasBox extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Gives every drawing inside a lab a default screen-reader description.
+class LabDescription extends InheritedWidget {
+  const LabDescription({super.key, required this.description, required super.child});
+  final String description;
+
+  static String? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LabDescription>()?.description;
+
+  @override
+  bool updateShouldNotify(LabDescription oldWidget) => description != oldWidget.description;
 }
 
 /// Play / pause / restart buttons for animated labs.

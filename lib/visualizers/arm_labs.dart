@@ -158,7 +158,11 @@ class _InverseKinematicsLabState extends State<InverseKinematicsLab> {
     final sol = solveIk(target, l1, l2, elbowUp: elbowUp);
     final d = (target.distanceSquared - l1 * l1 - l2 * l2) / (2 * l1 * l2);
     return LabLayout(
-      canvas: ClipRRect(
+      canvas: Semantics(
+        image: true,
+        label: 'Two-link robot arm reaching for a target point. Use the x and y sliders to move the target; '
+            'the results list the joint angles and whether the target is reachable.',
+        child: ExcludeSemantics(child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: AspectRatio(
           aspectRatio: 4 / 3,
@@ -176,6 +180,7 @@ class _InverseKinematicsLabState extends State<InverseKinematicsLab> {
             }),
           ),
         ),
+      )),
       ),
       readouts: [
         Readout('Target', '(${fmt(target.dx, 2)}, ${fmt(target.dy, 2)})', unit: 'm', color: c.accent),
@@ -190,9 +195,14 @@ class _InverseKinematicsLabState extends State<InverseKinematicsLab> {
           child: Row(children: [
             Icon(Icons.touch_app_outlined, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Tap or drag on the canvas to move the target. The arm solves its own joint angles.')),
+            const Expanded(child: Text('Tap or drag on the canvas, or use the x and y sliders, to move the target. '
+                'The arm solves its own joint angles.')),
           ]),
         ),
+        ParamSlider(symbol: 'x', label: 'Target x position', value: target.dx, min: -4, max: 4, unit: 'm', decimals: 2,
+            color: c.accent, onChanged: (v) => setState(() => target = Offset(v, target.dy))),
+        ParamSlider(symbol: 'y', label: 'Target y position', value: target.dy, min: -4, max: 4, unit: 'm', decimals: 2,
+            color: c.accent, onChanged: (v) => setState(() => target = Offset(target.dx, v))),
         ChoiceRow<bool>(
           label: 'Solution branch',
           value: elbowUp,

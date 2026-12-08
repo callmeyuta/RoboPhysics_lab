@@ -1,10 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import 'data/topics.dart';
 import 'screens/home_screen.dart';
 import 'screens/topic_screen.dart';
 
-void main() => runApp(const RoboPhysicsLabApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Flutter's web version hides the page from screen readers until a hidden
+  // "Enable accessibility" button is pressed. Turn it on from the start.
+  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
+  runApp(const RoboPhysicsLabApp());
+}
 
 class RoboPhysicsLabApp extends StatelessWidget {
   const RoboPhysicsLabApp({super.key});

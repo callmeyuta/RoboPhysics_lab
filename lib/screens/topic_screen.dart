@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/topic.dart';
 import '../widgets/code_explainer.dart';
+import '../widgets/controls.dart';
 
 class TopicScreen extends StatelessWidget {
   const TopicScreen({super.key, required this.topic});
@@ -16,7 +17,10 @@ class TopicScreen extends StatelessWidget {
           icon: Icons.science_outlined,
           title: 'Interactive lab',
           subtitle: 'Move the sliders and watch the picture and the numbers change.',
-          child: topic.builder(context),
+          child: LabDescription(
+            description: 'Interactive drawing for ${topic.title}. ${topic.summary}',
+            child: Builder(builder: topic.builder),
+          ),
         );
         final side = <Widget>[
           _Section(

@@ -56,6 +56,28 @@ void main() {
     }
   }
 
+  testWidgets('labs are described to screen readers', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final handle = tester.ensureSemantics();
+
+    final ohm = topics.firstWhere((t) => t.id == 'ohm');
+    await tester.pumpWidget(MaterialApp(home: TopicScreen(topic: ohm)));
+    await tester.pump();
+    // The drawing has a description, and sliders say what they control.
+    expect(find.bySemanticsLabel(RegExp("Interactive drawing for Ohm's law")), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Battery voltage')), findsWidgets);
+
+    // Inverse kinematics can be used without dragging: target sliders exist.
+    final ik = topics.firstWhere((t) => t.id == 'inverse-kinematics');
+    await tester.pumpWidget(MaterialApp(home: TopicScreen(topic: ik)));
+    await tester.pump();
+    expect(find.bySemanticsLabel(RegExp('Target x position')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Two-link robot arm')), findsOneWidget);
+    handle.dispose();
+  });
+
   test('gravity compensation removes steady-state sag of the 2-link arm', () {
     ArmRun run(bool gc) => simulateArm(kp: 40, kd: 6, payload: 1, gravityComp: gc, t1Deg: 30, t2Deg: 60);
     final without = run(false), with_ = run(true);
