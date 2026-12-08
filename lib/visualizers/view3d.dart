@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// A 3D point. World axes: x to the right, y "into" the scene, z up.
 class Vec3 {
@@ -123,7 +124,7 @@ class _Orbit3DBoxState extends State<Orbit3DBox> with SingleTickerProviderStateM
     return LayoutBuilder(builder: (context, box) {
       final drawing = Semantics(
         image: true,
-        label: '${widget.semanticLabel} Current view: ${current ?? 'custom angle'}.',
+        label: tl('{0} Current view: {1}.', [widget.semanticLabel, tl(current ?? 'custom angle')]),
         child: ExcludeSemantics(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -157,10 +158,10 @@ class _Orbit3DBoxState extends State<Orbit3DBox> with SingleTickerProviderStateM
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Icon(Icons.threed_rotation, size: 18, color: Theme.of(context).colorScheme.primary),
-              Text('Drag to rotate:', style: Theme.of(context).textTheme.bodySmall),
+              Text(tl('Drag to rotate:'), style: Theme.of(context).textTheme.bodySmall),
               for (final e in widget.viewNames.entries)
                 ChoiceChip(
-                  label: Text(e.key),
+                  label: Text(tl(e.key)),
                   selected: current == e.key,
                   visualDensity: VisualDensity.compact,
                   onSelected: (_) => _goTo(e.value),

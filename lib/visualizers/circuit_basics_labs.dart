@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../widgets/controls.dart';
 import 'circuit.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 // ───────────────────────────── Ohm's law ─────────────────────────────
 
@@ -32,14 +33,14 @@ class _OhmLabState extends State<OhmLab> with SingleTickerProviderStateMixin {
     return LabLayout(
       canvas: CanvasBox(painter: _OhmPainter(v, r, clock, c)),
       readouts: [
-        Readout('Current I = V / R', fmtAmps(i), color: c.accent),
-        Readout('Power P = V × I', fmt(v * i, 2), unit: 'W', color: c.danger),
-        Readout('Resistance', fmtOhms(r)),
+        Readout(tl('Current I = V / R'), fmtAmps(i), color: c.accent),
+        Readout(tl('Power P = V × I'), fmt(v * i, 2), unit: 'W', color: c.danger),
+        Readout(tl('Resistance'), fmtOhms(r)),
       ],
       controls: [
-        ParamSlider(symbol: 'V', label: 'Battery voltage (the "push")', value: v, min: 0, max: 12, unit: 'V',
+        ParamSlider(symbol: 'V', label: tl('Battery voltage (the "push")'), value: v, min: 0, max: 12, unit: 'V',
             color: c.primary, onChanged: (x) => setState(() => v = x)),
-        ParamSlider(symbol: 'R', label: 'Resistance (how hard it is to flow)', value: r, min: 10, max: 1000, unit: 'Ω',
+        ParamSlider(symbol: 'R', label: tl('Resistance (how hard it is to flow)'), value: r, min: 10, max: 1000, unit: 'Ω',
             decimals: 0, color: c.secondary, onChanged: (x) => setState(() => r = x)),
       ],
     );
@@ -56,12 +57,12 @@ class _OhmPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final i = v / r;
     final l = 44.0, t = 54.0, rr = size.width * 0.48, b = size.height - 46;
-    final tl = Offset(l, t), tr = Offset(rr, t), br = Offset(rr, b), bl = Offset(l, b);
+    final topL = Offset(l, t), tr = Offset(rr, t), br = Offset(rr, b), bl = Offset(l, b);
 
-    drawResistor(canvas, tl, tr, c.text, c.secondary, glow: (v * i) / 3);
+    drawResistor(canvas, topL, tr, c.text, c.secondary, glow: (v * i) / 3);
     drawWire(canvas, [tr, br, bl], c.text);
-    drawBattery(canvas, bl, tl, c.text, c.primary);
-    drawCurrentDots(canvas, [tl, tr, br, bl, tl], dotSpeed(i, 1.2), clock.time, c.accent);
+    drawBattery(canvas, bl, topL, c.text, c.primary);
+    drawCurrentDots(canvas, [topL, tr, br, bl, topL], dotSpeed(i, 1.2), clock.time, c.accent);
     drawMeter(canvas, Offset((l + rr) / 2, b), 'A', fmtAmps(i), c, color: c.accent);
 
     drawText(canvas, '+', Offset(l - 22, (t + b) / 2 - 22), color: c.primary, size: 16, weight: FontWeight.w800);
@@ -69,12 +70,12 @@ class _OhmPainter extends CustomPainter {
         anchor: Alignment.centerLeft, background: c.background);
     drawText(canvas, 'R = ${fmtOhms(r)}', Offset((l + rr) / 2, t - 16), color: c.secondary, size: 13, weight: FontWeight.w800,
         anchor: Alignment.bottomCenter);
-    drawText(canvas, 'dots = current flowing + → −', const Offset(10, 8), color: c.textDim, size: 11);
+    drawText(canvas, tl('dots = current flowing + → −'), const Offset(10, 8), color: c.textDim, size: 11);
 
     // I–V graph with reference resistors.
     final g = Graph(Rect.fromLTWH(size.width * 0.6, 30, size.width * 0.37, size.height - 66),
         xMin: 0, xMax: 12, yMin: 0, yMax: 200);
-    g.drawFrame(canvas, c, xLabel: 'V (volts)', yLabel: 'I (mA)');
+    g.drawFrame(canvas, c, xLabel: tl('V (volts)'), yLabel: tl('I (mA)'));
     for (final ref in const [50.0, 100.0, 500.0]) {
       g.plot(canvas, [const Offset(0, 0), Offset(12, 12 / ref * 1000)], strokePaint(c.textDim.withValues(alpha: 0.6), 1), dashed: true);
       final end = math.min(12.0, 190 * ref / 1000);
@@ -83,7 +84,7 @@ class _OhmPainter extends CustomPainter {
     }
     g.plot(canvas, [const Offset(0, 0), Offset(12, 12 / r * 1000)], strokePaint(c.accent, 2.6));
     if (i * 1000 <= 200) canvas.drawCircle(g.map(v, i * 1000), 6, fillPaint(c.accent));
-    drawText(canvas, 'slope = 1/R', Offset(g.rect.left + 6, g.rect.top + 18), color: c.accent, size: 11, weight: FontWeight.w700);
+    drawText(canvas, tl('slope = 1/R'), Offset(g.rect.left + 6, g.rect.top + 18), color: c.accent, size: 11, weight: FontWeight.w700);
   }
 
   @override
@@ -118,23 +119,23 @@ class _SeriesParallelLabState extends State<SeriesParallelLab> with SingleTicker
     return LabLayout(
       canvas: CanvasBox(painter: _SeriesParallelPainter(v, r1, r2, parallel, clock, c)),
       readouts: [
-        Readout(parallel ? 'Total R = R₁R₂/(R₁+R₂)' : 'Total R = R₁ + R₂', fmtOhms(req), color: c.secondary),
-        Readout('Battery current', fmtAmps(itot), color: c.accent),
-        Readout('Through R₁', fmtAmps(parallel ? v / r1 : itot)),
-        Readout('Through R₂', fmtAmps(parallel ? v / r2 : itot)),
+        Readout(parallel ? tl('Total R = R₁R₂/(R₁+R₂)') : tl('Total R = R₁ + R₂'), fmtOhms(req), color: c.secondary),
+        Readout(tl('Battery current'), fmtAmps(itot), color: c.accent),
+        Readout(tl('Through R₁'), fmtAmps(parallel ? v / r1 : itot)),
+        Readout(tl('Through R₂'), fmtAmps(parallel ? v / r2 : itot)),
       ],
       controls: [
         ChoiceRow<bool>(
-          label: 'How are the resistors connected?',
+          label: tl('How are the resistors connected?'),
           value: parallel,
-          options: const {false: 'Series (one path)', true: 'Parallel (two paths)'},
+          options: {false: tl('Series (one path)'), true: tl('Parallel (two paths)')},
           onChanged: (x) => setState(() => parallel = x),
         ),
-        ParamSlider(symbol: 'V', label: 'Battery voltage', value: v, min: 0, max: 12, unit: 'V',
+        ParamSlider(symbol: 'V', label: tl('Battery voltage'), value: v, min: 0, max: 12, unit: 'V',
             onChanged: (x) => setState(() => v = x)),
-        ParamSlider(symbol: 'R₁', label: 'Resistor 1', value: r1, min: 10, max: 1000, unit: 'Ω', decimals: 0,
+        ParamSlider(symbol: 'R₁', label: tl('Resistor 1'), value: r1, min: 10, max: 1000, unit: 'Ω', decimals: 0,
             color: c.secondary, onChanged: (x) => setState(() => r1 = x)),
-        ParamSlider(symbol: 'R₂', label: 'Resistor 2', value: r2, min: 10, max: 1000, unit: 'Ω', decimals: 0,
+        ParamSlider(symbol: 'R₂', label: tl('Resistor 2'), value: r2, min: 10, max: 1000, unit: 'Ω', decimals: 0,
             color: c.danger, onChanged: (x) => setState(() => r2 = x)),
       ],
     );
@@ -153,45 +154,45 @@ class _SeriesParallelPainter extends CustomPainter {
     const imax = 2.4;
     final t = clock.time;
     final l = 60.0, rt = size.width - 60, top = 60.0, bot = size.height - 40;
-    final tl = Offset(l, top), bl = Offset(l, bot);
-    drawBattery(canvas, bl, tl, c.text, c.primary);
+    final topL = Offset(l, top), bl = Offset(l, bot);
+    drawBattery(canvas, bl, topL, c.text, c.primary);
     drawText(canvas, '${fmt(v, 1)} V', Offset(l + 26, (top + bot) / 2), color: c.primary, size: 13, weight: FontWeight.w800,
         anchor: Alignment.centerLeft, background: c.background);
 
     if (!parallel) {
       final i = v / (r1 + r2);
       final tr = Offset(rt, top), br = Offset(rt, bot);
-      drawResistor(canvas, tl, tr, c.text, c.secondary, glow: i * i * r1 / 2);
+      drawResistor(canvas, topL, tr, c.text, c.secondary, glow: i * i * r1 / 2);
       drawResistor(canvas, tr, br, c.text, c.danger, glow: i * i * r2 / 2);
       drawWire(canvas, [br, bl], c.text);
-      drawCurrentDots(canvas, [tl, tr, br, bl, tl], dotSpeed(i, imax), t, c.accent);
+      drawCurrentDots(canvas, [topL, tr, br, bl, topL], dotSpeed(i, imax), t, c.accent);
       drawText(canvas, 'R₁ = ${fmtOhms(r1)}   V₁ = ${fmt(i * r1, 2)} V', Offset((l + rt) / 2, top - 16),
           color: c.secondary, size: 12, weight: FontWeight.w800, anchor: Alignment.bottomCenter);
-      drawText(canvas, 'R₂ = ${fmtOhms(r2)}\nV₂ = ${fmt(i * r2, 2)} V', Offset(rt - 22, (top + bot) / 2),
+      drawText(canvas, tl('R₂ = {0}\nV₂ = {1} V', [fmtOhms(r2), fmt(i * r2, 2)]), Offset(rt - 22, (top + bot) / 2),
           color: c.danger, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight, background: c.background);
-      drawText(canvas, 'Same current everywhere: ${fmtAmps(i)}.  Voltages add up: V₁ + V₂ = V',
+      drawText(canvas, tl('Same current everywhere: {0}.  Voltages add up: V₁ + V₂ = V', [fmtAmps(i)]),
           Offset((l + rt) / 2, bot + 10), color: c.textDim, size: 11, anchor: Alignment.topCenter);
     } else {
       final i1 = v / r1, i2 = v / r2;
       final x1 = l + (rt - l) * 0.55;
       final a1 = Offset(x1, top), b1 = Offset(x1, bot), a2 = Offset(rt, top), b2 = Offset(rt, bot);
-      drawWire(canvas, [tl, a1, a2], c.text);
+      drawWire(canvas, [topL, a1, a2], c.text);
       drawWire(canvas, [b2, b1, bl], c.text);
       drawResistor(canvas, a1, b1, c.text, c.secondary, glow: i1 * i1 * r1 / 2);
       drawResistor(canvas, a2, b2, c.text, c.danger, glow: i2 * i2 * r2 / 2);
       canvas.drawCircle(a1, 4, fillPaint(c.text));
       canvas.drawCircle(b1, 4, fillPaint(c.text));
-      drawCurrentDots(canvas, [b1, bl, tl, a1], dotSpeed(i1 + i2, imax), t, c.accent);
+      drawCurrentDots(canvas, [b1, bl, topL, a1], dotSpeed(i1 + i2, imax), t, c.accent);
       drawCurrentDots(canvas, [a1, b1], dotSpeed(i1, imax), t, c.accent);
       drawCurrentDots(canvas, [a1, a2, b2, b1], dotSpeed(i2, imax), t, c.accent);
-      drawText(canvas, 'R₁ = ${fmtOhms(r1)}\nI₁ = ${fmtAmps(i1)}', Offset(x1 - 20, (top + bot) / 2),
+      drawText(canvas, tl('R₁ = {0}\nI₁ = {1}', [fmtOhms(r1), fmtAmps(i1)]), Offset(x1 - 20, (top + bot) / 2),
           color: c.secondary, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight, background: c.background);
-      drawText(canvas, 'R₂ = ${fmtOhms(r2)}\nI₂ = ${fmtAmps(i2)}', Offset(rt - 20, (top + bot) / 2),
+      drawText(canvas, tl('R₂ = {0}\nI₂ = {1}', [fmtOhms(r2), fmtAmps(i2)]), Offset(rt - 20, (top + bot) / 2),
           color: c.danger, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight, background: c.background);
-      drawText(canvas, 'Same voltage on both (${fmt(v, 1)} V).  Currents add up: I = I₁ + I₂ = ${fmtAmps(i1 + i2)}',
+      drawText(canvas, tl('Same voltage on both ({0} V).  Currents add up: I = I₁ + I₂ = {1}', [fmt(v, 1), fmtAmps(i1 + i2)]),
           Offset((l + rt) / 2, bot + 10), color: c.textDim, size: 11, anchor: Alignment.topCenter);
     }
-    drawText(canvas, parallel ? 'PARALLEL: the current splits' : 'SERIES: one single path', const Offset(10, 8),
+    drawText(canvas, parallel ? tl('PARALLEL: the current splits') : tl('SERIES: one single path'), const Offset(10, 8),
         color: c.text, size: 13, weight: FontWeight.w800);
   }
 
@@ -228,29 +229,29 @@ class _SwitchLogicLabState extends State<SwitchLogicLab> with SingleTickerProvid
     return LabLayout(
       canvas: CanvasBox(painter: _SwitchPainter(a, b, orMode, clock, c)),
       readouts: [
-        Readout('LED', on ? 'ON' : 'OFF', color: on ? c.good : c.textDim),
-        Readout('Logic', orMode ? 'A OR B' : 'A AND B', color: c.primary),
+        Readout('LED', on ? tl('ON') : tl('OFF'), color: on ? c.good : c.textDim),
+        Readout(tl('Logic'), orMode ? tl('A OR B') : tl('A AND B'), color: c.primary),
       ],
       controls: [
         ChoiceRow<bool>(
-          label: 'How are the switches wired?',
+          label: tl('How are the switches wired?'),
           value: orMode,
-          options: const {false: 'Series → AND', true: 'Parallel → OR'},
+          options: {false: tl('Series → AND'), true: tl('Parallel → OR')},
           onChanged: (x) => setState(() => orMode = x),
         ),
         const SizedBox(height: 6),
         Wrap(spacing: 10, children: [
-          FilterChip(label: Text('Switch A: ${a ? 'closed (1)' : 'open (0)'}'), selected: a, onSelected: (x) => setState(() => a = x)),
-          FilterChip(label: Text('Switch B: ${b ? 'closed (1)' : 'open (0)'}'), selected: b, onSelected: (x) => setState(() => b = x)),
+          FilterChip(label: Text(tl('Switch A: {0}', [a ? 'closed (1)' : 'open (0)'])), selected: a, onSelected: (x) => setState(() => a = x)),
+          FilterChip(label: Text(tl('Switch B: {0}', [b ? 'closed (1)' : 'open (0)'])), selected: b, onSelected: (x) => setState(() => b = x)),
         ]),
         const SizedBox(height: 12),
-        Text('Truth table', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text(tl('Truth table'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Table(
           border: TableBorder.all(color: theme.colorScheme.outlineVariant, borderRadius: BorderRadius.circular(8)),
           children: [
             TableRow(children: [
-              for (final h in ['A', 'B', orMode ? 'A OR B' : 'A AND B'])
+              for (final h in ['A', 'B', orMode ? tl('A OR B') : tl('A AND B')])
                 Padding(padding: const EdgeInsets.all(8), child: Text(h, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800))),
             ]),
             for (final row in const [(false, false), (false, true), (true, false), (true, true)])
@@ -279,8 +280,8 @@ class _SwitchPainter extends CustomPainter {
     final t = clock.time;
     final on = orMode ? (a || b) : (a && b);
     final l = 56.0, rt = size.width - 70, top = size.height * 0.28, bot = size.height - 40;
-    final tl = Offset(l, top), bl = Offset(l, bot), tr = Offset(rt, top), br = Offset(rt, bot);
-    drawBattery(canvas, bl, tl, c.text, c.primary);
+    final topL = Offset(l, top), bl = Offset(l, bot), tr = Offset(rt, top), br = Offset(rt, bot);
+    drawBattery(canvas, bl, topL, c.text, c.primary);
     drawText(canvas, '5 V', Offset(l + 26, (top + bot) / 2), color: c.primary, size: 13, weight: FontWeight.w800,
         anchor: Alignment.centerLeft);
     drawLed(canvas, tr, br, c.text, c.text, brightness: on ? 1 : 0, light: c.good);
@@ -290,17 +291,17 @@ class _SwitchPainter extends CustomPainter {
 
     if (!orMode) {
       final m = Offset((x1 + x2) / 2, top);
-      drawWire(canvas, [tl, Offset(x1 - 30, top)], c.text);
+      drawWire(canvas, [topL, Offset(x1 - 30, top)], c.text);
       drawSwitch(canvas, Offset(x1 - 30, top), m, c.text, a ? c.good : c.danger, closed: a);
       drawSwitch(canvas, m, Offset(x2 + 30, top), c.text, b ? c.good : c.danger, closed: b);
       drawWire(canvas, [Offset(x2 + 30, top), tr], c.text);
       drawText(canvas, 'A', Offset((x1 - 30 + m.dx) / 2, top - 22), color: c.text, size: 14, weight: FontWeight.w800, anchor: Alignment.bottomCenter);
       drawText(canvas, 'B', Offset((m.dx + x2 + 30) / 2, top - 22), color: c.text, size: 14, weight: FontWeight.w800, anchor: Alignment.bottomCenter);
-      drawCurrentDots(canvas, [tl, tr, br, bl, tl], speed, t, c.accent);
+      drawCurrentDots(canvas, [topL, tr, br, bl, topL], speed, t, c.accent);
     } else {
       final gap = 56.0;
       final p1 = Offset(x1, top), p2 = Offset(x2, top), q1 = Offset(x1, top + gap), q2 = Offset(x2, top + gap);
-      drawWire(canvas, [tl, p1], c.text);
+      drawWire(canvas, [topL, p1], c.text);
       drawWire(canvas, [p2, tr], c.text);
       drawWire(canvas, [p1, q1], c.text);
       drawWire(canvas, [p2, q2], c.text);
@@ -310,11 +311,11 @@ class _SwitchPainter extends CustomPainter {
       canvas.drawCircle(p2, 4, fillPaint(c.text));
       drawText(canvas, 'A', Offset((x1 + x2) / 2, top - 22), color: c.text, size: 14, weight: FontWeight.w800, anchor: Alignment.bottomCenter);
       drawText(canvas, 'B', Offset((x1 + x2) / 2, top + gap + 10), color: c.text, size: 14, weight: FontWeight.w800, anchor: Alignment.topCenter);
-      drawCurrentDots(canvas, [p2, tr, br, bl, tl, p1], speed, t, c.accent);
+      drawCurrentDots(canvas, [p2, tr, br, bl, topL, p1], speed, t, c.accent);
       if (a) drawCurrentDots(canvas, [p1, p2], speed, t, c.accent);
       if (b) drawCurrentDots(canvas, [p1, q1, q2, p2], speed, t, c.accent);
     }
-    drawText(canvas, on ? 'Current has a complete path → LED ON' : 'The path is broken → LED OFF', const Offset(10, 8),
+    drawText(canvas, on ? tl('Current has a complete path → LED ON') : tl('The path is broken → LED OFF'), const Offset(10, 8),
         color: on ? c.good : c.danger, size: 13, weight: FontWeight.w800);
   }
 
@@ -352,26 +353,26 @@ class _VoltageDividerLabState extends State<VoltageDividerLab> with SingleTicker
       canvas: CanvasBox(painter: _DividerPainter(vin, r1, r2, load ? rl : null, clock, c)),
       readouts: [
         Readout('V_out', fmt(vout, 2), unit: 'V', color: c.accent),
-        Readout('Fraction R₂/(R₁+R₂)', '${fmt(ideal / math.max(vin, 1e-9) * 100, 0)} %'),
-        if (load) Readout('Drop caused by the load', fmt(ideal - vout, 2), unit: 'V', color: c.danger),
-        Readout('Arduino analogRead()', vout <= 5 ? '${(vout / 5 * 1023).round()}' : 'over 5 V!',
+        Readout(tl('Fraction R₂/(R₁+R₂)'), '${fmt(ideal / math.max(vin, 1e-9) * 100, 0)} %'),
+        if (load) Readout(tl('Drop caused by the load'), fmt(ideal - vout, 2), unit: 'V', color: c.danger),
+        Readout(tl('Arduino analogRead()'), vout <= 5 ? '${(vout / 5 * 1023).round()}' : tl('over 5 V!'),
             color: vout <= 5 ? c.good : c.danger),
       ],
       controls: [
-        ParamSlider(symbol: 'V_in', label: 'Input voltage', value: vin, min: 0, max: 12, unit: 'V', decimals: 2,
+        ParamSlider(symbol: 'V_in', label: tl('Input voltage'), value: vin, min: 0, max: 12, unit: 'V', decimals: 2,
             onChanged: (x) => setState(() => vin = x)),
-        ParamSlider(symbol: 'R₁', label: 'Top resistor', value: r1, min: 100, max: 20000, unit: 'Ω', decimals: 0,
+        ParamSlider(symbol: 'R₁', label: tl('Top resistor'), value: r1, min: 100, max: 20000, unit: 'Ω', decimals: 0,
             color: c.secondary, onChanged: (x) => setState(() => r1 = x)),
-        ParamSlider(symbol: 'R₂', label: 'Bottom resistor (or a sensor like an LDR)', value: r2, min: 100, max: 20000,
+        ParamSlider(symbol: 'R₂', label: tl('Bottom resistor (or a sensor like an LDR)'), value: r2, min: 100, max: 20000,
             unit: 'Ω', decimals: 0, color: c.danger, onChanged: (x) => setState(() => r2 = x)),
         ToggleRow(
-          label: 'Connect a load to the output',
-          subtitle: 'A real device draws current from V_out and pulls it down.',
+          label: tl('Connect a load to the output'),
+          subtitle: tl('A real device draws current from V_out and pulls it down.'),
           value: load,
           onChanged: (x) => setState(() => load = x),
         ),
         if (load)
-          ParamSlider(symbol: 'R_L', label: 'Load resistance', value: rl, min: 100, max: 20000, unit: 'Ω', decimals: 0,
+          ParamSlider(symbol: 'R_L', label: tl('Load resistance'), value: rl, min: 100, max: 20000, unit: 'Ω', decimals: 0,
               color: c.good, onChanged: (x) => setState(() => rl = x)),
       ],
     );
@@ -417,12 +418,12 @@ class _DividerPainter extends CustomPainter {
     if (rl != null) {
       drawResistor(canvas, Offset(ox, mid), Offset(ox, bot), c.text, c.good);
       drawCurrentDots(canvas, [Offset(cx, mid), Offset(ox, mid), Offset(ox, bot), Offset(cx, bot)], dotSpeed(il, imax), t, c.accent);
-      drawText(canvas, 'load', Offset(ox + 18, (mid + bot) / 2), color: c.good, size: 12, weight: FontWeight.w800, anchor: Alignment.centerLeft);
+      drawText(canvas, tl('load'), Offset(ox + 18, (mid + bot) / 2), color: c.good, size: 12, weight: FontWeight.w800, anchor: Alignment.centerLeft);
     } else {
       drawTerminal(canvas, Offset(ox, mid), c);
       drawTerminal(canvas, Offset(ox, bot), c);
     }
-    drawText(canvas, 'V_out = ${fmt(vout, 2)} V', Offset(ox, mid - 12), color: c.accent, size: 14, weight: FontWeight.w800,
+    drawText(canvas, tl('V_out = {0} V', [fmt(vout, 2)]), Offset(ox, mid - 12), color: c.accent, size: 14, weight: FontWeight.w800,
         anchor: Alignment.bottomCenter, background: c.background);
     drawGround(canvas, Offset(ox + 40, bot), c.text);
     drawWire(canvas, [Offset(ox, bot), Offset(ox + 40, bot)], c.text);

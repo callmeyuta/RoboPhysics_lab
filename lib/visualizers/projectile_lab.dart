@@ -6,8 +6,9 @@ import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 import 'view3d.dart';
+import '../l10n/tr.dart';
 
-final _gravities = <double, String>{9.81: 'Earth', 3.71: 'Mars', 1.62: 'Moon', 24.79: 'Jupiter'};
+Map<double, String> get _gravities => {9.81: tl('Earth'), 3.71: tl('Mars'), 1.62: tl('Moon'), 24.79: tl('Jupiter')};
 
 /// One launch: everything about the parabola follows from these four numbers.
 class _Shot {
@@ -76,8 +77,7 @@ class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProvider
       ],
       canvas: view3d
           ? Orbit3DBox(
-              semanticLabel: 'The flight in 3D. From the side the path is a parabola; from above it is a straight line, '
-                  'because nothing pushes the ball sideways.',
+              semanticLabel: tl('The flight in 3D. From the side the path is a parabola; from above it is a straight line, because nothing pushes the ball sideways.'),
               painter: (view) => _Projectile3DPainter(shot, clock, view, c),
             )
           : CanvasBox(painter: _ProjectilePainter(shot, List.of(pinned), clock, c)),
@@ -88,34 +88,34 @@ class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProvider
           PlaybackBar(clock: clock),
           FilterChip(
             avatar: const Icon(Icons.threed_rotation, size: 18),
-            label: const Text('3D view'),
+            label: Text(tl('3D view')),
             selected: view3d,
             onSelected: (x) => setState(() => view3d = x),
           ),
           FilledButton.tonalIcon(
             onPressed: pinned.length >= 4 ? null : () => setState(() => pinned.add(shot)),
             icon: const Icon(Icons.push_pin_outlined, size: 18),
-            label: const Text('Pin this curve'),
+            label: Text(tl('Pin this curve')),
           ),
           if (pinned.isNotEmpty)
             TextButton.icon(
               onPressed: () => setState(pinned.clear),
               icon: const Icon(Icons.clear, size: 18),
-              label: const Text('Clear pins'),
+              label: Text(tl('Clear pins')),
             ),
         ],
       ),
       readouts: [
-        Readout('Range R', fmt(shot.range, 1), unit: 'm', color: c.primary),
-        Readout('Max height H', fmt(shot.maxHeight, 1), unit: 'm', color: c.secondary),
-        Readout('Flight time', fmt(shot.flightTime, 2), unit: 's'),
-        Readout('vx (constant)', fmt(shot.vx, 1), unit: 'm/s', color: c.accent),
-        Readout('vy at launch', fmt(shot.vy, 1), unit: 'm/s', color: c.good),
+        Readout(tl('Range R'), fmt(shot.range, 1), unit: 'm', color: c.primary),
+        Readout(tl('Max height H'), fmt(shot.maxHeight, 1), unit: 'm', color: c.secondary),
+        Readout(tl('Flight time'), fmt(shot.flightTime, 2), unit: 's'),
+        Readout(tl('vx (constant)'), fmt(shot.vx, 1), unit: 'm/s', color: c.accent),
+        Readout(tl('vy at launch'), fmt(shot.vy, 1), unit: 'm/s', color: c.good),
       ],
       controls: [
         ParamSlider(
           symbol: 'v₀',
-          label: 'Launch speed',
+          label: tl('Launch speed'),
           value: v0,
           min: 2,
           max: 50,
@@ -124,7 +124,7 @@ class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProvider
         ),
         ParamSlider(
           symbol: 'θ',
-          label: 'Launch angle',
+          label: tl('Launch angle'),
           value: angle,
           min: 1,
           max: 89,
@@ -135,7 +135,7 @@ class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProvider
         ),
         ParamSlider(
           symbol: 'h₀',
-          label: 'Launch height',
+          label: tl('Launch height'),
           value: h0,
           min: 0,
           max: 30,
@@ -144,7 +144,7 @@ class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProvider
           onChanged: (v) => _update(() => h0 = v),
         ),
         ChoiceRow<double>(
-          label: 'Gravity g',
+          label: tl('Gravity g'),
           value: g,
           options: {for (final e in _gravities.entries) e.key: '${e.value} ${e.key}'},
           onChanged: (v) => _update(() => g = v),
@@ -225,10 +225,10 @@ class _ProjectilePainter extends CustomPainter {
     canvas.drawCircle(ball, 7, fillPaint(c.danger));
     canvas.drawCircle(ball, 7, strokePaint(c.background, 1.5));
 
-    drawText(canvas, 't = ${fmt(t, 2)} s   vx = ${fmt(shot.vx, 1)}   vy = ${fmt(vyNow, 1)} m/s', const Offset(10, 8),
+    drawText(canvas, tl('t = {0} s   vx = {1}   vy = {2} m/s', [fmt(t, 2), fmt(shot.vx, 1), fmt(vyNow, 1)]), const Offset(10, 8),
         color: c.text, size: 12, weight: FontWeight.w700, background: c.background);
     if (speed > 1.01) {
-      drawText(canvas, 'playback ×${fmt(speed, 1)}', Offset(size.width - 10, 8),
+      drawText(canvas, tl('playback ×{0}', [fmt(speed, 1)]), Offset(size.width - 10, 8),
           color: c.textDim, size: 11, anchor: Alignment.topRight, background: c.background);
     }
   }
@@ -287,7 +287,7 @@ class _Projectile3DPainter extends CustomPainter {
     canvas.drawCircle(pr.p(ground), 4, fillPaint(c.textDim.withValues(alpha: 0.6)));
     canvas.drawCircle(pr.p(ball), 8, fillPaint(c.secondary));
 
-    drawText(canvas, "grey: the ball's shadow on the ground (always a straight line)", Offset(10, size.height - 8),
+    drawText(canvas, tl('grey: the ball\'s shadow on the ground (always a straight line)'), Offset(10, size.height - 8),
         color: c.textDim, size: 10, anchor: Alignment.bottomLeft, background: c.background);
   }
 

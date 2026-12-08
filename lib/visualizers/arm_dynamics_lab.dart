@@ -6,6 +6,7 @@ import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'arm_labs.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// Result of simulating a 2-link arm (vertical plane, gravity) under PD control.
 class ArmRun {
@@ -118,26 +119,26 @@ class _ArmDynamicsLabState extends State<ArmDynamicsLab> with SingleTickerProvid
       canvas: CanvasBox(aspectRatio: 16 / 10, painter: _ArmDynPainter(run, t1, t2, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Shoulder error at 5 s', fmt(e1, 1), unit: '°', color: e1.abs() > 2 ? c.danger : c.good),
-        Readout('Elbow error at 5 s', fmt(e2, 1), unit: '°', color: e2.abs() > 2 ? c.danger : c.good),
-        Readout('Peak motor torque', fmt(run.peakTorque, 1), unit: 'N·m', color: c.accent),
+        Readout(tl('Shoulder error at 5 s'), fmt(e1, 1), unit: '°', color: e1.abs() > 2 ? c.danger : c.good),
+        Readout(tl('Elbow error at 5 s'), fmt(e2, 1), unit: '°', color: e2.abs() > 2 ? c.danger : c.good),
+        Readout(tl('Peak motor torque'), fmt(run.peakTorque, 1), unit: 'N·m', color: c.accent),
       ],
       controls: [
         ToggleRow(
-          label: 'Gravity compensation',
-          subtitle: 'Add the torque G(q) the controller needs just to hold the arm up.',
+          label: tl('Gravity compensation'),
+          subtitle: tl('Add the torque G(q) the controller needs just to hold the arm up.'),
           value: gravityComp,
           onChanged: (x) => _update(() => gravityComp = x),
         ),
-        ParamSlider(symbol: 'Kp', label: 'Stiffness gain (pulls towards the target)', value: kp, min: 0, max: 150, decimals: 0,
+        ParamSlider(symbol: 'Kp', label: tl('Stiffness gain (pulls towards the target)'), value: kp, min: 0, max: 150, decimals: 0,
             color: c.primary, onChanged: (x) => _update(() => kp = x)),
-        ParamSlider(symbol: 'Kd', label: 'Damping gain (resists speed)', value: kd, min: 0, max: 30, decimals: 1,
+        ParamSlider(symbol: 'Kd', label: tl('Damping gain (resists speed)'), value: kd, min: 0, max: 30, decimals: 1,
             color: c.secondary, onChanged: (x) => _update(() => kd = x)),
-        ParamSlider(symbol: 'm₂', label: 'Payload at the gripper', value: payload, min: 0.1, max: 3, unit: 'kg', decimals: 2,
+        ParamSlider(symbol: 'm₂', label: tl('Payload at the gripper'), value: payload, min: 0.1, max: 3, unit: 'kg', decimals: 2,
             color: c.danger, onChanged: (x) => _update(() => payload = x)),
-        ParamSlider(symbol: 'θ₁*', label: 'Target shoulder angle', value: t1, min: -60, max: 150, unit: '°', decimals: 0,
+        ParamSlider(symbol: 'θ₁*', label: tl('Target shoulder angle'), value: t1, min: -60, max: 150, unit: '°', decimals: 0,
             color: c.accent, onChanged: (x) => _update(() => t1 = x)),
-        ParamSlider(symbol: 'θ₂*', label: 'Target elbow angle', value: t2, min: -150, max: 150, unit: '°', decimals: 0,
+        ParamSlider(symbol: 'θ₂*', label: tl('Target elbow angle'), value: t2, min: -150, max: 150, unit: '°', decimals: 0,
             color: c.accent, onChanged: (x) => _update(() => t2 = x)),
       ],
     );
@@ -168,7 +169,7 @@ class _ArmDynPainter extends CustomPainter {
     final gpos = vp.toPx(0.85, 0.9);
     drawArrow(canvas, gpos, gpos + const Offset(0, 30), c.secondary, width: 2.5);
     drawText(canvas, 'g', gpos + const Offset(6, 8), color: c.secondary, size: 13, weight: FontWeight.w800);
-    drawText(canvas, 'faded = target pose', const Offset(10, 8), color: c.textDim, size: 11, background: c.background);
+    drawText(canvas, tl('faded = target pose'), const Offset(10, 8), color: c.textDim, size: 11, background: c.background);
     canvas.restore();
 
     // Joint angle graphs (right half).
@@ -176,18 +177,18 @@ class _ArmDynPainter extends CustomPainter {
     final yMin = values.reduce(math.min) - 10, yMax = values.reduce(math.max) + 10;
     final g = Graph(Rect.fromLTWH(size.width * 0.56, 34, size.width * 0.41, size.height - 70),
         xMin: 0, xMax: armDuration, yMin: yMin, yMax: yMax);
-    g.drawFrame(canvas, c, xLabel: 't (s)', yLabel: 'angle (°)');
+    g.drawFrame(canvas, c, xLabel: 't (s)', yLabel: tl('angle (°)'));
     g.plot(canvas, [Offset(0, t1), Offset(armDuration, t1)], strokePaint(c.primary.withValues(alpha: 0.6), 1.2), dashed: true);
     g.plot(canvas, [Offset(0, t2), Offset(armDuration, t2)], strokePaint(c.secondary.withValues(alpha: 0.6), 1.2), dashed: true);
     g.plot(canvas, run.q1, strokePaint(c.primary, 2.4));
     g.plot(canvas, run.q2, strokePaint(c.secondary, 2.4));
     final x = g.map(t, 0).dx;
     drawDashedLine(canvas, Offset(x, g.rect.top), Offset(x, g.rect.bottom), strokePaint(c.textDim, 1));
-    drawText(canvas, '— shoulder θ₁', Offset(g.rect.right - 4, g.rect.top + 4), color: c.primary, size: 11, weight: FontWeight.w700,
+    drawText(canvas, tl('— shoulder θ₁'), Offset(g.rect.right - 4, g.rect.top + 4), color: c.primary, size: 11, weight: FontWeight.w700,
         anchor: Alignment.topRight);
-    drawText(canvas, '— elbow θ₂', Offset(g.rect.right - 4, g.rect.top + 20), color: c.secondary, size: 11, weight: FontWeight.w700,
+    drawText(canvas, tl('— elbow θ₂'), Offset(g.rect.right - 4, g.rect.top + 20), color: c.secondary, size: 11, weight: FontWeight.w700,
         anchor: Alignment.topRight);
-    drawText(canvas, 'dashed = target', Offset(g.rect.right - 4, g.rect.top + 36), color: c.textDim, size: 10,
+    drawText(canvas, tl('dashed = target'), Offset(g.rect.right - 4, g.rect.top + 36), color: c.textDim, size: 10,
         anchor: Alignment.topRight);
   }
 

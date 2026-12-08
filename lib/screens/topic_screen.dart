@@ -1,23 +1,34 @@
 import 'package:flutter/material.dart';
 
 import '../audio/sound.dart';
+import '../l10n/app_language.dart';
+import '../l10n/lessons.dart';
 import '../models/topic.dart';
 import '../widgets/code_explainer.dart';
 import '../widgets/controls.dart';
+import '../widgets/language_picker.dart';
 import '../widgets/tex.dart';
 
 class TopicScreen extends StatelessWidget {
   const TopicScreen({super.key, required this.topic});
+
+  /// The topic in English, as defined in lib/data; it is shown in the reader's language.
   final Topic topic;
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.lang;
+    final topic = localizeTopic(this.topic, lang);
     return Scaffold(
-      appBar: AppBar(title: Text(topic.title), actions: [if (soundSupported) const _SoundButton()]),
+      appBar: AppBar(
+        title: Text(topic.title),
+        actions: [if (soundSupported) const _SoundButton(), const LanguageButton(), const SizedBox(width: 4)],
+      ),
       body: LayoutBuilder(builder: (context, box) {
         final labWidget = LabDescription(
-          description: 'Interactive drawing for ${topic.title}. ${topic.summary}',
-          child: Builder(builder: topic.builder),
+          description: context.tr('topic.labDescription', {'title': topic.title, 'summary': topic.summary}),
+          // A new language rebuilds the lab from scratch, so every label and drawing switches.
+          child: KeyedSubtree(key: ValueKey(lang), child: Builder(builder: topic.builder)),
         );
         final tryList = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,14 +49,14 @@ class TopicScreen extends StatelessWidget {
         if (box.maxWidth < 700) {
           return PhoneTabs(
             tabs: [
-              PhoneTab('Formulas', Icons.functions, [_Header(topic), _FormulaCard(topic.formulas)]),
-              PhoneTab('Try this', Icons.explore_outlined, [tryList]),
-              PhoneTab('Variables', Icons.list_alt, [_VariableTable(topic.variables)]),
+              PhoneTab(context.tr('tab.formulas'), Icons.functions, [_Header(topic), _FormulaCard(topic.formulas)]),
+              PhoneTab(context.tr('tab.tryThis'), Icons.explore_outlined, [tryList]),
+              PhoneTab(context.tr('tab.variables'), Icons.list_alt, [_VariableTable(topic.variables)]),
               if (topic.assumptions.isNotEmpty)
-                PhoneTab('Assumptions', Icons.rule, [_Assumptions(topic.assumptions)]),
+                PhoneTab(context.tr('tab.assumptions'), Icons.rule, [_Assumptions(topic.assumptions)]),
               if (topic.realWorld != null)
-                PhoneTab('Why it matters', Icons.precision_manufacturing_outlined, [Text(topic.realWorld!)]),
-              if (topic.code != null) PhoneTab('Code', Icons.code, [CodeExplainer(code: topic.code!)]),
+                PhoneTab(context.tr('tab.whyItMatters'), Icons.precision_manufacturing_outlined, [Text(topic.realWorld!)]),
+              if (topic.code != null) PhoneTab(context.tr('tab.code'), Icons.code, [CodeExplainer(code: topic.code!)]),
             ],
             child: labWidget,
           );
@@ -53,19 +64,19 @@ class TopicScreen extends StatelessWidget {
 
         final lab = _Section(
           icon: Icons.science_outlined,
-          title: 'Interactive lab',
-          subtitle: 'Move the sliders and watch the picture and the numbers change.',
+          title: context.tr('topic.lab'),
+          subtitle: context.tr('topic.labHint'),
           child: labWidget,
         );
         final side = <Widget>[
-          _Section(icon: Icons.explore_outlined, title: 'Try this', child: tryList),
-          _Section(icon: Icons.functions, title: 'What each variable means', child: _VariableTable(topic.variables)),
+          _Section(icon: Icons.explore_outlined, title: context.tr('topic.tryThis'), child: tryList),
+          _Section(icon: Icons.functions, title: context.tr('topic.variables'), child: _VariableTable(topic.variables)),
           if (topic.assumptions.isNotEmpty)
-            _Section(icon: Icons.rule, title: 'Assumptions & approximations', child: _Assumptions(topic.assumptions)),
+            _Section(icon: Icons.rule, title: context.tr('topic.assumptions'), child: _Assumptions(topic.assumptions)),
           if (topic.realWorld != null)
-            _Section(icon: Icons.precision_manufacturing_outlined, title: 'Why roboticists care', child: Text(topic.realWorld!)),
+            _Section(icon: Icons.precision_manufacturing_outlined, title: context.tr('topic.whyCare'), child: Text(topic.realWorld!)),
           if (topic.code != null)
-            _Section(icon: Icons.code, title: 'Code it', child: CodeExplainer(code: topic.code!)),
+            _Section(icon: Icons.code, title: context.tr('topic.code'), child: CodeExplainer(code: topic.code!)),
         ];
 
         if (box.maxWidth >= 1050) {
@@ -114,9 +125,9 @@ class _SoundButton extends StatelessWidget {
         padding: const EdgeInsets.only(right: 8),
         child: on
             ? FilledButton.tonalIcon(
-                onPressed: toggleSound, icon: const Icon(Icons.volume_up), label: const Text('Sound on'))
+                onPressed: toggleSound, icon: const Icon(Icons.volume_up), label: Text(context.tr('sound.on')))
             : OutlinedButton.icon(
-                onPressed: toggleSound, icon: const Icon(Icons.volume_off), label: const Text('Sound')),
+                onPressed: toggleSound, icon: const Icon(Icons.volume_off), label: Text(context.tr('sound.off'))),
       ),
     );
   }
@@ -135,11 +146,22 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(spacing: 8, children: [
-            Chip(avatar: Icon(topic.track.icon, size: 16), label: Text(topic.track.title), visualDensity: VisualDensity.compact),
-            Chip(label: Text(levelLabel(topic.level)), visualDensity: VisualDensity.compact),
+            Chip(avatar: Icon(topic.track.icon, size: 16), label: Text(context.tr('track.${topic.track.name}.title')), visualDensity: VisualDensity.compact),
+            Chip(label: Text(context.tr('level.${topic.level}')), visualDensity: VisualDensity.compact),
           ]),
           const SizedBox(height: 6),
           Text(topic.summary, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          if (!isTranslated(topic, context.lang)) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              Icon(Icons.translate, size: 16, color: theme.colorScheme.tertiary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(context.tr('language.untranslated'),
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.tertiary)),
+              ),
+            ]),
+          ],
         ],
       ),
     );
@@ -166,7 +188,7 @@ class _FormulaCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('KEY FORMULAS', style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 1.4, fontWeight: FontWeight.w800)),
+          Text(context.tr('topic.keyFormulas'), style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 1.4, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final f in formulas)
             Padding(
@@ -193,7 +215,7 @@ class _Assumptions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Every formula is a model. This one assumes:',
+        Text(context.tr('topic.assumptionsLead'),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 8),
         for (final a in items)

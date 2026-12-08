@@ -6,6 +6,7 @@ import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 import 'view3d.dart';
+import '../l10n/tr.dart';
 
 /// y(x, t) = A sin(2π(x/λ − f t)), optionally superposed with a second wave.
 class WaveLab extends StatefulWidget {
@@ -42,8 +43,7 @@ class _WaveLabState extends State<WaveLab> with SingleTickerProviderStateMixin {
       canvas: surface3d
           ? Orbit3DBox(
               aspectRatio: 16 / 9,
-              semanticLabel: 'A wave on a water surface in 3D. From the side it is the sine curve; '
-                  'from above you only see stripes of crests and troughs.',
+              semanticLabel: tl('A wave on a water surface in 3D. From the side it is the sine curve; from above you only see stripes of crests and troughs.'),
               initial: View3D.angled,
               painter: (view) => _Wave3DPainter(amp, lambda, freq, superpose ? lambda2 : null, clock, view, c),
             )
@@ -55,21 +55,21 @@ class _WaveLabState extends State<WaveLab> with SingleTickerProviderStateMixin {
         PlaybackBar(clock: clock),
         FilterChip(
           avatar: const Icon(Icons.threed_rotation, size: 18),
-          label: const Text('3D water surface'),
+          label: Text(tl('3D water surface')),
           selected: surface3d,
           onSelected: (x) => setState(() => surface3d = x),
         ),
       ]),
       readouts: [
-        Readout('Wave speed v = fλ', fmt(v, 2), unit: 'm/s', color: c.primary),
-        Readout('Period T = 1/f', fmt(1 / freq, 2), unit: 's'),
-        Readout('Wave number k = 2π/λ', fmt(2 * math.pi / lambda, 2), unit: 'rad/m'),
-        Readout('Angular freq. ω = 2πf', fmt(2 * math.pi * freq, 2), unit: 'rad/s'),
+        Readout(tl('Wave speed v = fλ'), fmt(v, 2), unit: 'm/s', color: c.primary),
+        Readout(tl('Period T = 1/f'), fmt(1 / freq, 2), unit: 's'),
+        Readout(tl('Wave number k = 2π/λ'), fmt(2 * math.pi / lambda, 2), unit: 'rad/m'),
+        Readout(tl('Angular freq. ω = 2πf'), fmt(2 * math.pi * freq, 2), unit: 'rad/s'),
       ],
       controls: [
         ParamSlider(
           symbol: 'A',
-          label: 'Amplitude (height of a crest)',
+          label: tl('Amplitude (height of a crest)'),
           value: amp,
           min: 0.1,
           max: 2.2,
@@ -80,7 +80,7 @@ class _WaveLabState extends State<WaveLab> with SingleTickerProviderStateMixin {
         ),
         ParamSlider(
           symbol: 'λ',
-          label: 'Wavelength (crest to crest)',
+          label: tl('Wavelength (crest to crest)'),
           value: lambda,
           min: 0.5,
           max: 8,
@@ -91,7 +91,7 @@ class _WaveLabState extends State<WaveLab> with SingleTickerProviderStateMixin {
         ),
         ParamSlider(
           symbol: 'f',
-          label: 'Frequency (waves per second)',
+          label: tl('Frequency (waves per second)'),
           value: freq,
           min: 0.05,
           max: 2,
@@ -100,15 +100,15 @@ class _WaveLabState extends State<WaveLab> with SingleTickerProviderStateMixin {
           onChanged: (x) => setState(() => freq = x),
         ),
         ToggleRow(
-          label: 'Add a second wave (superposition)',
-          subtitle: 'Same medium, so same speed. The bold curve is the sum of both.',
+          label: tl('Add a second wave (superposition)'),
+          subtitle: tl('Same medium, so same speed. The bold curve is the sum of both.'),
           value: superpose,
           onChanged: (x) => setState(() => superpose = x),
         ),
         if (superpose)
           ParamSlider(
             symbol: 'λ₂',
-            label: 'Second wavelength',
+            label: tl('Second wavelength'),
             value: lambda2,
             min: 0.5,
             max: 8,
@@ -185,10 +185,10 @@ class _WavePainter extends CustomPainter {
     final pTop = graph.map(px, yLim * 0.9), pBot = graph.map(px, -yLim * 0.9);
     drawDashedLine(canvas, pTop, pBot, strokePaint(c.danger.withValues(alpha: 0.5), 1));
     canvas.drawCircle(graph.map(px, py), 7, fillPaint(c.danger));
-    drawText(canvas, 'a particle only moves ↕', graph.map(px, -yLim * 0.9) + const Offset(6, -2),
+    drawText(canvas, tl('a particle only moves ↕'), graph.map(px, -yLim * 0.9) + const Offset(6, -2),
         color: c.danger, size: 10, anchor: Alignment.bottomLeft);
 
-    drawText(canvas, 'energy travels → at v = ${fmt(v, 2)} m/s', Offset(graph.rect.right - 4, graph.rect.top + 4),
+    drawText(canvas, tl('energy travels → at v = {0} m/s', [fmt(v, 2)]), Offset(graph.rect.right - 4, graph.rect.top + 4),
         color: c.textDim, size: 11, anchor: Alignment.topRight, background: c.background);
   }
 
@@ -244,7 +244,7 @@ class _Wave3DPainter extends CustomPainter {
     // Direction of travel.
     drawArrow(canvas, pr.p(const Vec3(xMax * 0.6, yMax + 0.6, 0)), pr.p(const Vec3(xMax * 0.85, yMax + 0.6, 0)), c.textDim,
         width: 1.5, head: 7);
-    drawText(canvas, 'buoy only bobs ↕ · energy travels → at ${fmt(v, 2)} m/s', Offset(10, size.height - 8),
+    drawText(canvas, tl('buoy only bobs ↕ · energy travels → at {0} m/s', [fmt(v, 2)]), Offset(10, size.height - 8),
         color: c.textDim, size: 10, anchor: Alignment.bottomLeft, background: c.background);
   }
 

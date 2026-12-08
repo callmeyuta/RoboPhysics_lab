@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../l10n/app_language.dart';
 import 'package:flutter/services.dart';
 
 import '../models/topic.dart';
@@ -67,11 +69,11 @@ class _CodeExplainerState extends State<CodeExplainer> {
             Expanded(child: Text(code.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
             Chip(label: Text(code.language), visualDensity: VisualDensity.compact),
             IconButton(
-              tooltip: 'Copy code',
+              tooltip: context.tr('code.copy'),
               icon: const Icon(Icons.copy_rounded, size: 20),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: code.source));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copied')));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('code.copied'))));
               },
             ),
           ],
@@ -117,16 +119,16 @@ class _CodeExplainerState extends State<CodeExplainer> {
                 ? Row(children: [
                     Icon(Icons.touch_app_outlined, color: theme.colorScheme.primary),
                     const SizedBox(width: 8),
-                    const Expanded(child: Text('Tap a line with a dot (•) to see what it does.')),
+                    Expanded(child: Text(context.tr('code.tapHint'))),
                   ])
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Line ${selected! + 1}', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
+                      Text(context.tr('code.line', {'n': selected! + 1}), style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary)),
                       const SizedBox(height: 4),
                       Text(sel.code.trim(), style: _codeFont.copyWith(color: theme.colorScheme.onPrimaryContainer)),
                       const SizedBox(height: 6),
-                      Text(sel.note ?? 'Nothing special on this line.', style: theme.textTheme.bodyMedium),
+                      Text(sel.note ?? context.tr('code.nothingSpecial'), style: theme.textTheme.bodyMedium),
                     ],
                   ),
           ),
@@ -136,7 +138,7 @@ class _CodeExplainerState extends State<CodeExplainer> {
           child: TextButton.icon(
             onPressed: () => setState(() => explainAll = !explainAll),
             icon: Icon(explainAll ? Icons.expand_less : Icons.list_alt_outlined),
-            label: Text(explainAll ? 'Hide line-by-line explanation' : 'Explain every line'),
+            label: Text(explainAll ? context.tr('code.hideExplain') : context.tr('code.explainAll')),
           ),
         ),
         if (explainAll)
@@ -165,7 +167,7 @@ class _CodeExplainerState extends State<CodeExplainer> {
               ),
         if (code.inputs.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('What this code needs', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(context.tr('code.needs'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           for (final v in code.inputs)
             Padding(
@@ -179,7 +181,7 @@ class _CodeExplainerState extends State<CodeExplainer> {
         ],
         if (code.tips.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('Coding tips', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(context.tr('code.tips'), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           for (final tip in code.tips)
             Padding(
