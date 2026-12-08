@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'circuit.dart';
 import 'common.dart';
@@ -37,6 +38,17 @@ class _RcLabState extends State<RcLab> with SingleTickerProviderStateMixin {
     final c = VizColors.of(context);
     final tau = rk * 1000 * cu * 1e-6;
     return LabLayout(
+      // Like a camera flash charging: the whine's pitch follows the capacitor voltage V_C (rising while
+      // charging, falling while discharging) and its loudness follows the current, which fades as e^(-t/τ).
+      sounds: [
+        SoundSpec(SoundKind.tone, (_) {
+          if (!clock.running) return SoundFrame.silent;
+          final t = clock.time % window;
+          final frac = charging ? 1 - math.exp(-t / tau) : math.exp(-t / tau);
+          final current = charging ? 1 - frac : frac;
+          return SoundFrame(250 + 2200 * frac, 0.08 + 0.6 * current);
+        }),
+      ],
       canvas: CanvasBox(aspectRatio: 16 / 11, painter: _RcPainter(v, rk, cu, charging, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
@@ -168,6 +180,12 @@ class _TransistorLabState extends State<TransistorLab> with SingleTickerProvider
     final s = NpnState(vin, rbk * 1000, beta, rl);
     final regionColor = switch (s.region) { 'cutoff' => c.textDim, 'active' => c.accent, _ => c.good };
     return LabLayout(
+      // The motor on the collector hums with the collector current: silent in cutoff, partly on in
+      // the active region, full speed in saturation.
+      sounds: [
+        SoundSpec(SoundKind.motor,
+            (_) => clock.running ? motorHum(s.ic, s.icMax <= 0 ? 1 : s.icMax, low: 60, high: 300) : SoundFrame.silent),
+      ],
       canvas: CanvasBox(painter: _TransistorPainter(vin, rbk, beta, rl, clock, c)),
       readouts: [
         Readout('Region', s.region.toUpperCase(), color: regionColor),
@@ -282,6 +300,12 @@ class _PwmLabState extends State<PwmLab> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final c = VizColors.of(context);
     return LabLayout(
+      // The real sound of PWM: the switching itself is a square wave at f (this is the whine you hear from
+      // motors driven at audible PWM frequencies). The motor hum underneath follows the average voltage.
+      sounds: [
+        SoundSpec(SoundKind.square, (_) => duty <= 0 || duty >= 100 ? SoundFrame.silent : SoundFrame(freq, 0.7)),
+        SoundSpec(SoundKind.motor, (_) => motorHum(duty / 100 * vs, 12, low: 55, high: 260)),
+      ],
       canvas: CanvasBox(painter: _PwmPainter(duty, freq, vs, clock, c)),
       readouts: [
         Readout('Average voltage D × V', fmt(duty / 100 * vs, 2), unit: 'V', color: c.accent),

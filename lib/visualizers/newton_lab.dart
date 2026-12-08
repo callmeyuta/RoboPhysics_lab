@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 
@@ -33,6 +34,14 @@ class _NewtonLabState extends State<NewtonLab> with SingleTickerProviderStateMix
     final net = force - friction;
     final acc = net / mass;
     return LabLayout(
+      // Sliding friction scrapes: silent while static friction holds, a rising scrape as it speeds up.
+      sounds: [
+        SoundSpec(SoundKind.whoosh, (_) {
+          if (!clock.running || !moving) return SoundFrame.silent;
+          final v = acc * (clock.time % 4.0);
+          return SoundFrame(120 + 40 * v, (0.3 + v / 20).clamp(0.0, 1.0));
+        }),
+      ],
       canvas: CanvasBox(painter: _NewtonPainter(force, mass, mu, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [

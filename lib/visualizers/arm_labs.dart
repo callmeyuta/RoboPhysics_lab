@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 
@@ -59,6 +60,7 @@ class ForwardKinematicsLab extends StatefulWidget {
 class _ForwardKinematicsLabState extends State<ForwardKinematicsLab> {
   double l1 = 2, l2 = 1.5, t1 = 40, t2 = 50;
   final trail = <Offset>[];
+  final _shoulderRate = RateMeter(), _elbowRate = RateMeter();
 
   Offset get tip {
     final a = deg2rad(t1), b = deg2rad(t2);
@@ -77,6 +79,11 @@ class _ForwardKinematicsLabState extends State<ForwardKinematicsLab> {
     final c = VizColors.of(context);
     final p = tip;
     return LabLayout(
+      // Each joint's motor hums while it turns; the shoulder motor is bigger, so it sounds lower.
+      sounds: [
+        SoundSpec(SoundKind.motor, (dt) => motorHum(_shoulderRate.update(t1, dt), 240, low: 60, high: 260)),
+        SoundSpec(SoundKind.motor, (dt) => motorHum(_elbowRate.update(t2, dt), 240, low: 90, high: 380)),
+      ],
       canvas: CanvasBox(aspectRatio: 4 / 3, painter: _FkPainter(l1, l2, t1, t2, List.of(trail), c)),
       toolbar: Row(children: [
         TextButton.icon(onPressed: () => setState(trail.clear), icon: const Icon(Icons.cleaning_services_outlined, size: 18), label: const Text('Clear trail')),
@@ -151,13 +158,21 @@ class _InverseKinematicsLabState extends State<InverseKinematicsLab> {
   double l1 = 2, l2 = 1.5;
   Offset target = const Offset(2.2, 1.4);
   bool elbowUp = true;
+  final _shoulderRate = RateMeter(), _elbowRate = RateMeter();
+  (double, double) _lastAngles = (0, 0);
 
   @override
   Widget build(BuildContext context) {
     final c = VizColors.of(context);
     final sol = solveIk(target, l1, l2, elbowUp: elbowUp);
     final d = (target.distanceSquared - l1 * l1 - l2 * l2) / (2 * l1 * l2);
+    if (sol != null) _lastAngles = (rad2deg(sol.$1), rad2deg(sol.$2));
     return LabLayout(
+      // The joint motors hum as the arm follows the target (out of reach = the arm stays still).
+      sounds: [
+        SoundSpec(SoundKind.motor, (dt) => motorHum(_shoulderRate.update(_lastAngles.$1, dt), 240, low: 60, high: 260)),
+        SoundSpec(SoundKind.motor, (dt) => motorHum(_elbowRate.update(_lastAngles.$2, dt), 240, low: 90, high: 380)),
+      ],
       canvas: Semantics(
         image: true,
         label: 'Two-link robot arm reaching for a target point. Use the x and y sliders to move the target; '

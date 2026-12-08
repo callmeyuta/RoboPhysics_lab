@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 
@@ -175,6 +176,16 @@ class _EnergyLabState extends State<EnergyLab> with SingleTickerProviderStateMix
     final run = EnergyRun(h, mu);
     final h0 = run.y(0.3);
     return LabLayout(
+      // Rolling noise follows the cart's speed: loudest at the bottom of the valley (most kinetic
+      // energy), silent at the turning points (all potential).
+      sounds: [
+        SoundSpec(SoundKind.whoosh, (_) {
+          if (!clock.running) return SoundFrame.silent;
+          final i = ((clock.time % EnergyRun.duration) / EnergyRun.duration * (run.samples.length - 1)).round();
+          final v = run.samples[i.clamp(0, run.samples.length - 1)].dy.abs();
+          return SoundFrame(200 + 160 * v, (v / 14).clamp(0.0, 1.0));
+        }),
+      ],
       canvas: CanvasBox(painter: _EnergyPainter(run, mass, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [

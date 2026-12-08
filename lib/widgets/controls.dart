@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../visualizers/common.dart';
+import '../audio/sound.dart';
+import 'tex.dart';
 
 /// A labelled slider for one variable of a formula.
 class ParamSlider extends StatelessWidget {
@@ -45,9 +47,8 @@ class ParamSlider extends StatelessWidget {
                   color: accent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Text(symbol,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.w800, color: accent)),
+                alignment: Alignment.center,
+                child: TexText(symbolToTex(symbol), style: TextStyle(fontSize: 15, color: accent)),
               ),
               const SizedBox(width: 10),
               Expanded(child: Text(label, style: theme.textTheme.bodyMedium, overflow: TextOverflow.ellipsis)),
@@ -95,16 +96,16 @@ class Readout {
 }
 
 class ReadoutBar extends StatelessWidget {
-  const ReadoutBar({super.key, required this.items});
+  const ReadoutBar({super.key, required this.items, this.oneRow = false});
   final List<Readout> items;
+
+  /// All results in a single row (used on phones inside a sideways scroller).
+  final bool oneRow;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
+    final children = [
         for (final r in items)
           // Read each result as one phrase: "Current: 60 mA".
           MergeSemantics(child: Container(
@@ -136,8 +137,13 @@ class ReadoutBar extends StatelessWidget {
               ],
             ),
           )),
-      ],
-    );
+    ];
+    if (oneRow) {
+      return Row(children: [
+        for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(width: 8), c],
+      ]);
+    }
+    return Wrap(spacing: 8, runSpacing: 8, children: children);
   }
 }
 
@@ -267,14 +273,24 @@ class ToggleRow extends StatelessWidget {
 
 /// Standard arrangement: canvas, toolbar, live results, then controls.
 class LabLayout extends StatelessWidget {
-  const LabLayout({super.key, required this.canvas, this.toolbar, this.readouts = const [], this.controls = const []});
+  const LabLayout({super.key, required this.canvas, this.toolbar, this.readouts = const [], this.controls = const [], this.sounds = const []});
   final Widget canvas;
+
+  /// Live sound effects (played only when the student turns sound on).
+  final List<SoundSpec> sounds;
   final Widget? toolbar;
   final List<Readout> readouts;
   final List<Widget> controls;
 
   @override
   Widget build(BuildContext context) {
+    final body = _body(context);
+    return sounds.isEmpty ? body : SoundDriver(specs: sounds, child: body);
+  }
+
+  Widget _body(BuildContext context) {
+    final phone = PhoneTabs.of(context);
+    if (phone != null) return _phone(context, phone);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -286,4 +302,72 @@ class LabLayout extends StatelessWidget {
       ],
     );
   }
+
+  /// Phone layout: the drawing and results stay pinned on top; controls and lesson text live in tabs below,
+  /// so students can watch the picture while they move a slider instead of scrolling up and down.
+  Widget _phone(BuildContext context, PhoneTabs phone) {
+    final theme = Theme.of(context);
+    final height = MediaQuery.sizeOf(context).height;
+    final tabs = [
+      PhoneTab('Controls', Icons.tune, [...controls]),
+      ...phone.tabs,
+    ];
+    return DefaultTabController(
+      length: tabs.length,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // Keep the drawing to at most ~42% of the screen so the tabs always have room.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: height * 0.42),
+                child: Align(heightFactor: 1, child: canvas),
+              ),
+              if (toolbar != null) ...[const SizedBox(height: 4), toolbar!],
+              if (readouts.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SingleChildScrollView(scrollDirection: Axis.horizontal, child: ReadoutBar(items: readouts, oneRow: true)),
+              ],
+            ]),
+          ),
+          Material(
+            color: theme.colorScheme.surface,
+            child: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              tabs: [for (final t in tabs) Tab(height: 44, icon: null, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(t.icon, size: 18), const SizedBox(width: 6), Text(t.label)]))],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(children: [
+              for (final t in tabs)
+                ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 32), children: t.children),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One tab under the drawing on phones.
+class PhoneTab {
+  const PhoneTab(this.label, this.icon, this.children);
+  final String label;
+  final IconData icon;
+  final List<Widget> children;
+}
+
+/// Provided by the topic screen on narrow screens: the lesson tabs [LabLayout] shows after "Controls".
+class PhoneTabs extends InheritedWidget {
+  const PhoneTabs({super.key, required this.tabs, required super.child});
+  final List<PhoneTab> tabs;
+
+  static PhoneTabs? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PhoneTabs>();
+
+  @override
+  bool updateShouldNotify(PhoneTabs oldWidget) => tabs != oldWidget.tabs;
 }

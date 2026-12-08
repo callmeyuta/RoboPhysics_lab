@@ -15,14 +15,24 @@ drawing, the graph and the numbers all update at once, so you can see *what each
 
 ## What's inside
 
-**26 topics in 4 tracks**, from junior high school to advanced university. Each topic has:
+**30 topics in 4 tracks**, from junior high school to advanced university. Each topic has:
 
-- **Key formulas**, written out in full.
+- **Key formulas**, typeset like a textbook (proper τ, α, fractions and roots).
 - **An interactive lab**: sliders for every variable, with an animated drawing and live results.
+- **Sound effects** (in the browser, off until you press *Sound*): a whoosh that follows the ball's speed,
+  oscilloscope tones for waves (with beats for superposition), motor hum when an arm or wheel moves, and more.
+- **Assumptions & approximations**: where each formula stops being true, e.g. the pendulum's `sin θ ≈ θ`
+  (the lab also simulates the exact swing and shows the error).
 - **"Try this" experiments** that guide you to the important insight.
 - **What each variable means**, with its unit.
 - **Why roboticists care**: a real-world robotics use.
 - **Annotated code** (Arduino and Python): tap any line to see what it does, plus the inputs the code needs and practical tips.
+
+**On phones** the drawing stays pinned at the top and everything else (controls, formulas, experiments,
+variables, code) sits in tabs below it, so students can watch the picture while they move a slider.
+
+Some labs can be **turned in 3D** (drag, or pick Top / Side / Front): the projectile is a parabola from the side but a
+straight line from above, a wave becomes a water surface, and gravity becomes Einstein's rubber-sheet well.
 
 ### Levels
 
@@ -53,6 +63,8 @@ The **id** column below lists them.
 | Waves (`v = fλ`) | ●●○○ | `waves` | An animated wave with wavelength and amplitude marked; add a second wave for superposition |
 | Simple pendulum (`T = 2π√(L/g)`) | ●●○○ | `pendulum` | A swinging pendulum and its θ(t) graph; proof that mass doesn't change the period |
 | Energy conservation (`mgh = ½mv²`) | ●●○○ | `energy` | A cart rolling on a valley track with live kinetic/potential/heat bars; add friction to see energy lost |
+| Newton's gravity & orbits | ●●○○ | `gravity-orbits` | Launch a planet sideways: fall in, circle, ellipse or escape |
+| Einstein's gravity well (3D) | ●●●● | `gravity-well` | A rotatable rubber-sheet well; switch on Einstein's correction and watch the orbit turn |
 | Spring–mass–damper | ●●●○ | `spring` | A bouncing mass and its x(t) graph: under-, critically and over-damped |
 
 ### Electronics
@@ -75,6 +87,8 @@ The **id** column below lists them.
 | Forward kinematics (2-link arm) | ●●●○ | `forward-kinematics` | Joint sliders, the arm's reachable workspace, a trail of the gripper | Python |
 | Inverse kinematics (2-link arm) | ●●●○ | `inverse-kinematics` | Drag a target; the arm solves its own angles (elbow up / down, out of reach) | Python |
 | Differential drive | ●●●○ | `diff-drive` | A two-wheeled robot driving arcs, with its turning centre | Python odometry |
+| Moving an arm from A to B | ●●●○ | `arm-trajectory` | Tap A and B; compare joint-space and straight-line moves, with speed profiles | Python |
+| Driving a robot from A to B | ●●●○ | `go-to-goal` | Turn-then-drive vs steer-while-driving, with wheel-speed graphs | Python |
 
 ### Robot dynamics & control
 
@@ -119,11 +133,15 @@ lib/
   widgets/code_explainer.dart  tap-a-line code viewer
   data/more_topics.dart        electronics, dynamics and extra physics topics
   visualizers/common.dart      drawing toolkit: grid, arrows, graphs, simulation clock
+  visualizers/view3d.dart      3D projection and the drag-to-rotate box
+  widgets/tex.dart             LaTeX formulas and symbols
+  audio/                       sound effects (Web Audio in the browser, silent elsewhere)
   visualizers/circuit.dart     circuit-drawing toolkit: wires, resistors, capacitors, transistors, current dots
   visualizers/*_lab(s).dart    the interactive labs
 ```
 
-No third-party packages are used: every visual is drawn with Flutter's `CustomPainter`.
+Every visual is drawn with Flutter's `CustomPainter`. The only packages are `flutter_math_fork` (formula
+typesetting) and `web` (Web Audio for the sound effects).
 
 ## Contributing
 

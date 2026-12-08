@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 
@@ -48,8 +49,20 @@ class _SpringLabState extends State<SpringLab> with SingleTickerProviderStateMix
             ? 'Under-damped'
             : (zeta <= 1.03 ? 'Critically damped' : 'Over-damped');
     final regimeColor = zeta < 0.97 ? c.accent : (zeta <= 1.03 ? c.good : c.secondary);
+    final pts = _simulate();
     return LabLayout(
-      canvas: CanvasBox(aspectRatio: 16 / 11, painter: _SpringPainter(_simulate(), m, damping, zeta, wn, clock, c)),
+      // The mass whooshes with its speed: fast through the middle, silent at each turning point.
+      // Heavy damping = the sound dies away quickly.
+      sounds: [
+        SoundSpec(SoundKind.whoosh, (_) {
+          if (!clock.running) return SoundFrame.silent;
+          final t = clock.time % tEnd;
+          final i = (t / tEnd * (pts.length - 1)).round().clamp(1, pts.length - 1);
+          final v = (pts[i].dy - pts[i - 1].dy) / (pts[i].dx - pts[i - 1].dx);
+          return SoundFrame(300 + 260 * v.abs(), (v.abs() / 5).clamp(0.0, 1.0));
+        }),
+      ],
+      canvas: CanvasBox(aspectRatio: 16 / 11, painter: _SpringPainter(pts, m, damping, zeta, wn, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
         Readout('Natural freq. ωₙ = √(k/m)', fmt(wn, 2), unit: 'rad/s', color: c.primary),

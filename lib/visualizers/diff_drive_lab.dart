@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 
@@ -41,6 +42,11 @@ class _DiffDriveLabState extends State<DiffDriveLab> with SingleTickerProviderSt
             ? 'Spinning in place'
             : (w > 0 ? 'Arc, turning left' : 'Arc, turning right');
     return LabLayout(
+      // Two wheel motors: the faster wheel sounds higher, so turning is something you can hear.
+      sounds: [
+        SoundSpec(SoundKind.motor, (_) => clock.running ? motorHum(vl, 1, low: 70, high: 330) : SoundFrame.silent),
+        SoundSpec(SoundKind.motor, (_) => clock.running ? motorHum(vr, 1, low: 74, high: 345) : SoundFrame.silent),
+      ],
       canvas: CanvasBox(aspectRatio: 4 / 3, painter: _DiffDrivePainter(vl, vr, b, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [

@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:robo_physics_lab/widgets/tex.dart';
 import 'package:robo_physics_lab/data/topics.dart';
 import 'package:robo_physics_lab/main.dart';
 import 'package:robo_physics_lab/screens/topic_screen.dart';
@@ -10,6 +12,11 @@ import 'package:robo_physics_lab/visualizers/arm_labs.dart';
 import 'package:robo_physics_lab/visualizers/basics_labs.dart';
 import 'package:robo_physics_lab/visualizers/circuit_advanced_labs.dart';
 import 'package:robo_physics_lab/visualizers/dynamics_labs.dart';
+import 'package:robo_physics_lab/visualizers/gravity_labs.dart';
+import 'package:robo_physics_lab/visualizers/common.dart';
+import 'package:robo_physics_lab/visualizers/motion_labs.dart';
+import 'package:robo_physics_lab/visualizers/pendulum_lab.dart';
+import 'package:robo_physics_lab/visualizers/view3d.dart';
 
 void main() {
   testWidgets('home screen lists every topic and search filters', (tester) async {
@@ -76,6 +83,122 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Target x position')), findsWidgets);
     expect(find.bySemanticsLabel(RegExp('Two-link robot arm')), findsOneWidget);
     handle.dispose();
+  });
+
+  testWidgets('3D views can be switched on and rotated to preset views', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (id, chip) in const [('projectile', '3D view'), ('waves', '3D water surface'), ('gravity-well', null)]) {
+      final t = topics.firstWhere((t) => t.id == id);
+      await tester.pumpWidget(MaterialApp(home: TopicScreen(topic: t)));
+      await tester.pump();
+      if (chip != null) {
+        await tester.ensureVisible(find.text(chip));
+        await tester.pump();
+        await tester.tap(find.text(chip));
+        await tester.pump();
+      }
+      for (final v in ['Top', 'Side', '3D']) {
+        await tester.ensureVisible(find.text(v));
+        await tester.pump();
+        await tester.tap(find.text(v));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600)); // the turn animates over ~0.45 s
+        final box = tester.widget<Semantics>(find
+            .descendant(of: find.byType(Orbit3DBox), matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.image == true))
+            .first);
+        expect(box.properties.label, contains('Current view: $v.'), reason: '$id → $v');
+      }
+      await tester.drag(find.descendant(of: find.byType(Orbit3DBox), matching: find.byType(GestureDetector)).first,
+          const Offset(60, 20));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull, reason: id);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  test('every formula and variable symbol is valid LaTeX', () {
+    for (final t in topics) {
+      for (final f in t.formulas) {
+        expect(Math.tex(f).parseError, isNull, reason: '${t.id}: $f');
+      }
+      for (final v in t.variables) {
+        final tex = symbolToTex(v.symbol);
+        expect(Math.tex(tex).parseError, isNull, reason: '${t.id}: ${v.symbol} → $tex');
+      }
+    }
+    expect(symbolToTex('τ_stall'), r'\tau_{\text{stall}}');
+    expect(symbolToTex('θ₁*'), r'\theta_{1}^{*}');
+    expect(symbolToTex('Kp, Kd'), 'K_{p}, K_{d}');
+    expect(symbolToTex('q, q̇, q̈'), r'q, \dot{q}, \ddot{q}');
+  });
+
+  test('arm A→B moves start at A, end at B, and the straight-line mode stays on the line', () {
+    const a = Offset(2.8, 0.6), b = Offset(0.5, 2.9);
+    for (final path in ArmPath.values) {
+      final m = ArmMove(a: a, b: b, path: path, profile: MotionProfile.smooth, duration: 2);
+      expect((ArmMove.tipOf(m.anglesAt(0)!) - a).distance, lessThan(1e-9));
+      expect((ArmMove.tipOf(m.anglesAt(2)!) - b).distance, lessThan(1e-9));
+    }
+    final line = ArmMove(a: a, b: b, path: ArmPath.straight, profile: MotionProfile.linear, duration: 2);
+    expect(line.pathLength, closeTo((b - a).distance, 1e-6));
+    // Joint-space moves curve, so the gripper travels further than the straight line.
+    final joint = ArmMove(a: a, b: b, path: ArmPath.joint, profile: MotionProfile.linear, duration: 2);
+    expect(joint.pathLength, greaterThan((b - a).distance));
+    // Smooth profile: zero speed at both ends, peak speed 1.5× the average in the middle.
+    expect(profilePosition(MotionProfile.smooth, 0.001), lessThan(1e-5));
+    final mid = (profilePosition(MotionProfile.smooth, 0.501) - profilePosition(MotionProfile.smooth, 0.499)) / 0.002;
+    expect(mid, closeTo(1.5, 1e-3));
+  });
+
+  test('go-to-goal reaches the goal with both strategies; turn-first spins on the spot', () {
+    for (final s in DriveStrategy.values) {
+      final run = simulateDrive(start: const Offset(0.6, 0.6), headingDeg: 180, goal: const Offset(3.2, 2.3), strategy: s);
+      expect(run.reached, isTrue, reason: s.name);
+      expect((run.samples.last.pos - const Offset(3.2, 2.3)).distance, lessThan(0.03));
+    }
+    final turnFirst = simulateDrive(
+        start: const Offset(0.6, 0.6), headingDeg: 180, goal: const Offset(3.2, 2.3), strategy: DriveStrategy.turnThenDrive);
+    final first = turnFirst.samples[1];
+    expect(first.vl, closeTo(-first.vr, 1e-9)); // wheels in opposite directions = turning in place
+  });
+
+  test('exact pendulum: known period ratios, and the simulation repeats after one period', () {
+    final t0 = smallAnglePeriod(1, 9.81);
+    expect(exactPeriod(1, 9.81, 5) / t0, closeTo(1.0005, 1e-4));
+    expect(exactPeriod(1, 9.81, 90) / t0, closeTo(1.18034, 1e-4));
+    final p = PendulumExact(1, 9.81, 120);
+    expect(p.theta.last, closeTo(p.theta.first, 1e-4)); // back at the release angle
+    expect(p.omega.reduce(math.max), closeTo(math.sqrt(2 * 9.81 * (1 - math.cos(deg2rad(120)))), 1e-3)); // energy
+  });
+
+  test('orbits: circle at v_circ, escape at v_esc, precession only with Einstein', () {
+    final circle = OrbitRun(gm: 1.5, r0: 2.5, v0: math.sqrt(1.5 / 2.5));
+    expect(circle.kind, 'circle');
+    for (final s in circle.samples) {
+      expect(s.$2.distance, closeTo(2.5, 0.01));
+    }
+    expect(circle.period, closeTo(2 * math.pi * math.sqrt(2.5 * 2.5 * 2.5 / 1.5), 1e-9));
+
+    final esc = OrbitRun(gm: 1.5, r0: 2.5, v0: math.sqrt(2 * 1.5 / 2.5) * 1.01);
+    expect(esc.escaped, isTrue);
+
+    final newton = OrbitRun(gm: 1.5, r0: 2.5, v0: 0.6);
+    expect(newton.kind, 'ellipse');
+    expect(newton.precessionDeg!.abs(), lessThan(0.5));
+    final einstein = OrbitRun(gm: 1.5, r0: 2.5, v0: 0.65, einstein: true);
+    expect(einstein.precessionDeg!.abs(), greaterThan(5));
+    // Energy is conserved by the Newtonian integrator.
+    for (final s in newton.samples) {
+      expect(s.$3 * s.$3 / 2 - 1.5 / s.$2.distance, closeTo(newton.energy, 1e-3));
+    }
+  });
+
+  test('every topic lists its assumptions', () {
+    for (final t in topics) {
+      expect(t.assumptions, isNotEmpty, reason: t.id);
+    }
   });
 
   test('gravity compensation removes steady-state sag of the 2-link arm', () {

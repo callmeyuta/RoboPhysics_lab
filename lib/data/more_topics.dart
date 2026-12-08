@@ -6,6 +6,8 @@ import '../visualizers/basics_labs.dart';
 import '../visualizers/circuit_advanced_labs.dart';
 import '../visualizers/circuit_basics_labs.dart';
 import '../visualizers/dynamics_labs.dart';
+import '../visualizers/gravity_labs.dart';
+import '../visualizers/motion_labs.dart';
 
 // ───────────────────────────── PHYSICS (extra) ─────────────────────────────
 
@@ -17,7 +19,11 @@ final List<Topic> extraPhysicsTopics = [
     icon: Icons.directions_run,
     title: 'Speed, distance & time',
     summary: 'The first formula of motion. Race two runners and read their speeds from a graph.',
-    formulas: const ['speed = distance ÷ time', 'v = d / t', 'd = v × t,   t = d / v'],
+    formulas: const [
+      r'\text{speed} = \dfrac{\text{distance}}{\text{time}}',
+      r'v = \dfrac{d}{t}',
+      r'd = v\,t, \qquad t = \dfrac{d}{v}',
+    ],
     variables: const [
       Variable('v', 'Speed', 'm/s', 'How many metres you cover each second. 1 m/s = 3.6 km/h.'),
       Variable('d', 'Distance', 'm', 'How far you travel.'),
@@ -29,6 +35,10 @@ final List<Topic> extraPhysicsTopics = [
       'The steeper the line on the distance–time graph, the faster the runner.',
     ],
     realWorld: 'A line-following robot that drives at 0.5 m/s takes 4 s to cover 2 m. Every robot program that says "drive for 3 seconds" is using d = v × t.',
+    assumptions: const [
+      'The speed is constant. If it changes, d = v·t gives the AVERAGE speed, not the speed at each moment.',
+      'Each runner is treated as a single point moving along a straight line.',
+    ],
     keywords: const ['speed', 'velocity', 'distance', 'time', 'race', 'graph', 'km/h'],
     builder: (_) => const SpeedLab(),
   ),
@@ -39,7 +49,12 @@ final List<Topic> extraPhysicsTopics = [
     icon: Icons.battery_charging_full_outlined,
     title: 'Energy conservation',
     summary: 'Watch potential energy turn into kinetic energy and back, and friction slowly turn it into heat.',
-    formulas: const ['PE = m·g·h', 'KE = ½·m·v²', 'PE + KE + heat = constant', 'v = √(2·g·h)  (no friction)'],
+    formulas: const [
+      r'\text{PE} = m\,g\,h',
+      r'\text{KE} = \tfrac{1}{2}\,m\,v^2',
+      r'\text{PE} + \text{KE} + \text{heat} = \text{constant}',
+      r'v = \sqrt{2\,g\,h} \quad \text{(no friction)}',
+    ],
     variables: const [
       Variable('PE', 'Potential energy', 'J', 'Energy stored by height.'),
       Variable('KE', 'Kinetic energy', 'J', 'Energy of motion.'),
@@ -54,8 +69,86 @@ final List<Topic> extraPhysicsTopics = [
       'Double the height. The top speed only grows by √2 ≈ 1.41×.',
     ],
     realWorld: 'Battery energy (J) limits how long a robot runs. Climbing a 1 m ramp with a 10 kg robot costs at least m·g·h ≈ 98 J, plus losses to friction and heat.',
+    assumptions: const [
+      'The cart is a point that slides: the energy of its spinning wheels is ignored.',
+      'No air drag. Friction is modelled simply: heat = μ·N·distance.',
+    ],
     keywords: const ['energy', 'kinetic', 'potential', 'conservation', 'roller coaster', 'heat', 'joule', 'work'],
     builder: (_) => const EnergyLab(),
+  ),
+  Topic(
+    id: 'gravity-orbits',
+    track: Track.physics,
+    level: 2,
+    icon: Icons.public,
+    title: "Newton's gravity & orbits",
+    summary: 'Throw a planet sideways and watch it fall into the star, circle it, trace an ellipse or escape for good.',
+    formulas: const [
+      r'F = \dfrac{G\,M\,m}{r^2}',
+      r'v_{\text{circ}} = \sqrt{\dfrac{G M}{r}}, \qquad v_{\text{esc}} = \sqrt{\dfrac{2 G M}{r}}',
+      r"T^2 = \dfrac{4\pi^2}{G M}\,a^3 \quad \text{(Kepler's third law)}",
+      r'E = \tfrac{1}{2} m v^2 - \dfrac{G M m}{r}',
+    ],
+    variables: const [
+      Variable('G', 'Gravitational constant', 'N·m²/kg²', '6.67 × 10⁻¹¹. The lab uses scaled units, so only G·M matters.'),
+      Variable('M', 'Star mass', 'kg', 'A heavier star pulls harder and needs faster orbits.'),
+      Variable('r', 'Distance', 'm', 'From the centre of the star to the planet.'),
+      Variable('v_circ', 'Circular speed', 'm/s', 'Exactly the sideways speed that gives a circle.'),
+      Variable('v_esc', 'Escape speed', 'm/s', '√2 ≈ 1.41× the circular speed. At or above it the planet never comes back.'),
+      Variable('a', 'Semi-major axis', 'm', 'Half the long diameter of the ellipse.'),
+      Variable('T', 'Period', 's', 'Time for one full orbit.'),
+    ],
+    tryThis: const [
+      'Press "Circular speed". The orbit becomes a perfect circle.',
+      'Lower v₀ a little: an ellipse. The planet speeds up near the star and slows down far away (listen with Sound on!).',
+      'Press "Escape speed". The path opens up and the planet never returns.',
+      'Very slow? The planet falls into the star. An orbit is really falling sideways fast enough to keep missing.',
+    ],
+    realWorld: 'Satellites, the ISS and Mars rovers on their way to Mars all follow these rules. Robots launched into space are steered by planning orbits, and the ISS (at about 7.7 km/s) is simply falling around the Earth all the time.',
+    assumptions: const [
+      'The star is so heavy that it does not move. Really, star and planet both circle their shared centre of mass.',
+      'Only one planet: other planets\' pulls are ignored.',
+      'Newton\'s law is an approximation of Einstein\'s general relativity. It is extremely accurate unless gravity is '
+          'very strong or speeds approach light speed (see "Einstein\'s gravity well").',
+    ],
+    keywords: const ['gravity', 'orbit', 'planet', 'satellite', 'kepler', 'newton', 'escape velocity', 'ellipse', 'space'],
+    builder: (_) => const OrbitLab(),
+  ),
+  Topic(
+    id: 'gravity-well',
+    track: Track.physics,
+    level: 4,
+    icon: Icons.blur_circular,
+    title: "Einstein's gravity well (3D)",
+    summary: 'Gravity drawn as a dip in a rubber sheet. Rotate it in 3D and switch on Einstein\'s correction to see the orbit itself turn.',
+    formulas: const [
+      r'\Phi(r) = -\dfrac{G M}{r}',
+      r'\ddot{\vec r} = -\dfrac{G M}{r^2}\,\hat r \left(1 + \dfrac{3 h^2}{c^2 r^2}\right), \qquad h = |\vec r \times \vec v|',
+      r'\Delta\varphi \approx \dfrac{6 \pi G M}{c^2\, a\,(1 - e^2)} \quad \text{per orbit}',
+    ],
+    variables: const [
+      Variable('Φ', 'Gravitational potential', 'J/kg', 'Energy per kilogram. The sheet\'s depth shows it: deeper = stronger pull.'),
+      Variable('h', 'Angular momentum per kg', 'm²/s', 'How fast the planet sweeps round. It stays (almost) constant.'),
+      Variable('c', 'Speed of light', 'm/s', '3 × 10⁸ m/s. The lab uses c = 5 to make the effect a million times bigger.'),
+      Variable('Δφ', 'Precession', 'rad', 'How far the closest-approach point turns each orbit.'),
+      Variable('e', 'Eccentricity', '—', '0 for a circle, close to 1 for a long thin ellipse.'),
+    ],
+    tryThis: const [
+      'Pick "Top": the orbit looks like a flat drawing. Now pick "Side": the planet rides up and down the walls of the well.',
+      'Turn Einstein off. The red dots (closest approach each lap) all land in the same place.',
+      'Turn Einstein on. The red dots march around the star: the ellipse turns, like a spirograph.',
+      'Raise GM. The well gets deeper and the turn per lap gets bigger.',
+    ],
+    realWorld: 'Mercury\'s orbit turns by 43 arc-seconds per century more than Newton predicts, and Einstein\'s correction explains it exactly. GPS satellites must correct for relativity too: without it, your phone\'s position would drift by about 10 km a day.',
+    assumptions: const [
+      'The rubber sheet is an analogy, not the real thing. Its depth shows Newton\'s potential Φ = −GM/r, which is the '
+          'weak-field limit of Einstein\'s curved spacetime. Real spacetime curvature also bends time, which no sheet can show.',
+      'The centre of the sheet is rounded off (softened) so the drawing does not drop to −∞.',
+      'The Einstein term is the first correction only, and c is set to 5 instead of 3 × 10⁸ m/s, so the turning is '
+          'exaggerated about a million-fold. Mercury\'s real orbit turns by only 0.1 arc-seconds per lap.',
+    ],
+    keywords: const ['einstein', 'relativity', 'gravity well', 'spacetime', 'mercury', 'precession', 'orbit', '3d', 'black hole'],
+    builder: (_) => const GravityWellLab(),
   ),
 ];
 
@@ -69,7 +162,11 @@ final List<Topic> electronicsTopics = [
     icon: Icons.electric_bolt,
     title: "Ohm's law",
     summary: 'Voltage pushes, resistance resists, current flows. The single most-used formula in electronics.',
-    formulas: const ['V = I × R', 'I = V / R', 'P = V × I = I²·R'],
+    formulas: const [
+      r'V = I\,R',
+      r'I = \dfrac{V}{R}',
+      r'P = V\,I = I^2 R',
+    ],
     variables: const [
       Variable('V', 'Voltage', 'V (volts)', 'The electrical "push", like water pressure.'),
       Variable('I', 'Current', 'A (amps)', 'How much charge flows per second, like water flow. 1 mA = 0.001 A.'),
@@ -83,6 +180,10 @@ final List<Topic> electronicsTopics = [
       'On the graph, a small resistor gives a steep line.',
     ],
     realWorld: 'LED resistor: a red LED needs about 2 V and 20 mA. From a 5 V Arduino pin, R = (5 − 2) / 0.02 = 150 Ω. Without it the LED burns out.',
+    assumptions: const [
+      'The resistor is "ohmic": R stays the same whatever the current. A real lamp filament\'s resistance rises about 10× when it gets hot, and LEDs and diodes do not follow Ohm\'s law at all.',
+      'The battery is ideal (no internal resistance) and the wires have zero resistance.',
+    ],
     keywords: const ['ohm', 'voltage', 'current', 'resistance', 'resistor', 'power', 'circuit', 'led'],
     builder: (_) => const OhmLab(),
   ),
@@ -94,9 +195,9 @@ final List<Topic> electronicsTopics = [
     title: 'Series & parallel circuits',
     summary: 'One path or two? See how current splits and voltages share out.',
     formulas: const [
-      'Series:  R = R₁ + R₂,  same I everywhere',
-      'Parallel:  1/R = 1/R₁ + 1/R₂,  same V on each',
-      'Parallel (two):  R = R₁·R₂ / (R₁ + R₂)',
+      r'\text{Series: } R = R_1 + R_2 \quad \text{(same } I \text{ everywhere)}',
+      r'\text{Parallel: } \dfrac{1}{R} = \dfrac{1}{R_1} + \dfrac{1}{R_2} \quad \text{(same } V \text{ on each)}',
+      r'\text{Parallel (two): } R = \dfrac{R_1 R_2}{R_1 + R_2}',
     ],
     variables: const [
       Variable('R₁, R₂', 'Resistors', 'Ω', 'The two components.'),
@@ -110,6 +211,10 @@ final List<Topic> electronicsTopics = [
       'Compare totals: parallel resistance is always smaller than the smallest resistor.',
     ],
     realWorld: 'House sockets and robot sensor power rails are wired in parallel, so every device gets the full voltage and one failure does not switch off the rest.',
+    assumptions: const [
+      'Ideal wires (0 Ω) and an ideal battery that keeps its voltage whatever current you draw.',
+      'Resistor values are exact. Real resistors have a tolerance, typically ±1 % or ±5 %.',
+    ],
     keywords: const ['series', 'parallel', 'kirchhoff', 'equivalent resistance', 'branch', 'circuit'],
     builder: (_) => const SeriesParallelLab(),
   ),
@@ -120,7 +225,11 @@ final List<Topic> electronicsTopics = [
     icon: Icons.toggle_on_outlined,
     title: 'Switches & logic (AND / OR)',
     summary: 'Two switches in series make AND, two in parallel make OR. This is the start of every computer.',
-    formulas: const ['Series switches:  LED = A AND B', 'Parallel switches:  LED = A OR B', 'closed = 1,  open = 0'],
+    formulas: const [
+      r'\text{Series switches: } \text{LED} = A \cdot B \quad (A \text{ AND } B)',
+      r'\text{Parallel switches: } \text{LED} = A + B \quad (A \text{ OR } B)',
+      r'\text{closed} = 1, \qquad \text{open} = 0',
+    ],
     variables: const [
       Variable('A, B', 'Switches (inputs)', '0 / 1', 'Closed (pressed) = 1, open = 0.'),
       Variable('LED', 'Output', '0 / 1', 'Lights only if current has a complete path.'),
@@ -131,6 +240,10 @@ final List<Topic> electronicsTopics = [
       'Read the truth table: the highlighted row is your current switch setting.',
     ],
     realWorld: 'Safety interlocks: a robot arm only moves if the door is closed AND the start button is pressed. An emergency stop uses OR: any one of several stop buttons cuts the power.',
+    assumptions: const [
+      'Ideal switches: 0 Ω when closed, no current at all when open.',
+      'Real push buttons "bounce" for a few milliseconds, closing and opening many times. Code must "debounce" them.',
+    ],
     keywords: const ['switch', 'logic', 'and', 'or', 'truth table', 'boolean', 'button', 'digital'],
     builder: (_) => const SwitchLogicLab(),
     code: const CodeExample(
@@ -170,7 +283,10 @@ final List<Topic> electronicsTopics = [
     icon: Icons.call_split,
     title: 'Voltage divider',
     summary: 'Two resistors turn one voltage into a smaller one. This is how most analog sensors talk to a microcontroller.',
-    formulas: const ['V_out = V_in · R₂ / (R₁ + R₂)', 'with a load:  R₂ → R₂ ∥ R_L'],
+    formulas: const [
+      r'V_{\text{out}} = V_{\text{in}} \cdot \dfrac{R_2}{R_1 + R_2}',
+      r'\text{with a load: } R_2 \;\to\; R_2 \parallel R_L = \dfrac{R_2\,R_L}{R_2 + R_L}',
+    ],
     variables: const [
       Variable('V_in', 'Input voltage', 'V', 'Supply across both resistors.'),
       Variable('R₁', 'Top resistor', 'Ω', 'Between V_in and the output.'),
@@ -185,6 +301,10 @@ final List<Topic> electronicsTopics = [
       'Set V_in = 12 V with R₁ = R₂. V_out = 6 V is too high for a 5 V Arduino pin!',
     ],
     realWorld: 'Reading a 12 V battery with a 5 V Arduino: R₁ = 20 kΩ, R₂ = 10 kΩ gives 4 V at full charge, safe for analogRead().',
+    assumptions: const [
+      'The basic formula assumes nothing draws current from V_out. The lab\'s load option shows what happens when something does.',
+      'Arduino\'s analogRead has 10 bits, so readings come in 1024 steps of about 4.9 mV.',
+    ],
     keywords: const ['voltage divider', 'potentiometer', 'ldr', 'sensor', 'analogread', 'adc', 'thermistor'],
     builder: (_) => const VoltageDividerLab(),
     code: const CodeExample(
@@ -230,10 +350,10 @@ final List<Topic> electronicsTopics = [
     title: 'Capacitors & RC circuits',
     summary: 'A capacitor fills up like a bucket through a resistor. The time constant τ = RC says how fast.',
     formulas: const [
-      'τ = R · C',
-      'Charging:  V_C = V·(1 − e^(−t/τ))',
-      'Discharging:  V_C = V·e^(−t/τ)',
-      'E = ½·C·V²',
+      r'\tau = R\,C',
+      r'\text{Charging: } V_C = V\left(1 - e^{-t/\tau}\right)',
+      r'\text{Discharging: } V_C = V\,e^{-t/\tau}',
+      r'E = \tfrac{1}{2}\,C\,V^2',
     ],
     variables: const [
       Variable('C', 'Capacitance', 'F (farads)', 'How much charge it stores per volt. 1 µF = 0.000001 F.'),
@@ -247,6 +367,10 @@ final List<Topic> electronicsTopics = [
       'Switch to discharging. After one τ only 37% of the voltage is left.',
     ],
     realWorld: 'Capacitors smooth the power supply of motors and microcontrollers, and RC filters remove noise from sensors. Button debounce circuits use a small RC.',
+    assumptions: const [
+      'An ideal capacitor: no leakage and no internal resistance. Electrolytic capacitors also have a ±20 % tolerance.',
+      '"Fully charged after 5τ" is a convention: after 5τ it is 99.3 % charged, and in theory it never quite reaches 100 %.',
+    ],
     keywords: const ['capacitor', 'rc', 'time constant', 'tau', 'charge', 'discharge', 'exponential', 'filter'],
     builder: (_) => const RcLab(),
     code: const CodeExample(
@@ -292,10 +416,10 @@ final List<Topic> electronicsTopics = [
     title: 'Transistor as a switch',
     summary: 'A tiny base current controls a big collector current. This is how an Arduino pin can drive a motor or a lamp.',
     formulas: const [
-      'I_B = (V_in − 0.7) / R_B',
-      'I_C = β · I_B   (active region)',
-      'I_C(max) = (V_CC − 0.2) / R_L   (saturation)',
-      'P = V_CE · I_C   (heat)',
+      r'I_B = \dfrac{V_{\text{in}} - 0.7\ \text{V}}{R_B}',
+      r'I_C = \beta\, I_B \quad \text{(active region)}',
+      r'I_{C,\max} = \dfrac{V_{CC} - 0.2\ \text{V}}{R_L} \quad \text{(saturation)}',
+      r'P = V_{CE}\, I_C \quad \text{(heat)}',
     ],
     variables: const [
       Variable('I_B', 'Base current', 'A', 'The small control current from the microcontroller.'),
@@ -310,6 +434,10 @@ final List<Topic> electronicsTopics = [
       'Pick R_B so the transistor is saturated. Now it is a proper switch and wastes almost no power.',
     ],
     realWorld: 'A 2N2222 or TIP120 with a 1 kΩ base resistor lets a 5 V, 20 mA Arduino pin switch a 12 V, 500 mA motor.',
+    assumptions: const [
+      'A simplified switch model: V_BE ≈ 0.7 V and V_CE(sat) ≈ 0.2 V are fixed, and β is constant.',
+      'Real β varies two- to three-fold between transistors of the same type, and with temperature and current. That is why designers choose R_B to drive the transistor well into saturation.',
+    ],
     keywords: const ['transistor', 'npn', 'bjt', 'switch', 'beta', 'hfe', 'saturation', 'motor driver', 'amplifier'],
     builder: (_) => const TransistorLab(),
     code: const CodeExample(
@@ -347,7 +475,12 @@ final List<Topic> electronicsTopics = [
     icon: Icons.graphic_eq,
     title: 'PWM: controlling motor speed',
     summary: 'Switching fully on and off very fast lets a digital pin act like a variable voltage.',
-    formulas: const ['D = t_on / T', 'V_avg = D · V_supply', 'T = 1 / f', 'analogWrite value = D × 255'],
+    formulas: const [
+      r'D = \dfrac{t_{\text{on}}}{T}',
+      r'V_{\text{avg}} = D \cdot V_{\text{supply}}',
+      r'T = \dfrac{1}{f}',
+      r'\text{analogWrite value} = D \times 255',
+    ],
     variables: const [
       Variable('D', 'Duty cycle', '%', 'Fraction of each period the signal is ON.'),
       Variable('f', 'Frequency', 'Hz', 'How many ON/OFF cycles per second. Arduino default ≈ 490 Hz.'),
@@ -360,6 +493,10 @@ final List<Topic> electronicsTopics = [
       'The ON voltage never changes. Only the timing does.',
     ],
     realWorld: 'Every hobby motor driver, LED dimmer and servo uses PWM. Servos read the pulse width (1–2 ms) as a position command.',
+    assumptions: const [
+      'The averaging only works when f is much faster than the load can react (a motor\'s inertia, or your eye for an LED).',
+      'Switching is instant and perfect. Real transistors take a little time to switch and warm up while doing it.',
+    ],
     keywords: const ['pwm', 'duty cycle', 'analogwrite', 'motor speed', 'dimming', 'frequency', 'servo'],
     builder: (_) => const PwmLab(),
     code: const CodeExample(
@@ -402,7 +539,11 @@ final List<Topic> dynamicsTopics = [
     icon: Icons.settings,
     title: 'Gears & gear ratios',
     summary: 'Trade speed for strength: a small gear driving a big one makes the output slower but more powerful.',
-    formulas: const ['ratio = N₂ / N₁', 'ω_out = ω_in / ratio', 'τ_out = τ_in × ratio × η'],
+    formulas: const [
+      r'\text{ratio} = \dfrac{N_2}{N_1}',
+      r'\omega_{\text{out}} = \dfrac{\omega_{\text{in}}}{\text{ratio}}',
+      r'\tau_{\text{out}} = \tau_{\text{in}} \times \text{ratio} \times \eta',
+    ],
     variables: const [
       Variable('N₁, N₂', 'Number of teeth', '—', 'Driver (motor side) and driven (output side).'),
       Variable('ω', 'Rotation speed', 'rpm', 'Revolutions per minute.'),
@@ -415,6 +556,10 @@ final List<Topic> dynamicsTopics = [
       'Look at the power: speed × torque stays (almost) the same. Gears cannot create energy.',
     ],
     realWorld: 'Small DC motors spin at thousands of rpm with very little torque. A 50:1 gearbox turns that into a slow, strong wheel or arm joint.',
+    assumptions: const [
+      'A constant efficiency of 95 % per gear pair (typical for spur gears). Worm gears can be as low as 40–90 %.',
+      'Rigid teeth with no backlash. Real gears have a little play, which makes precise positioning harder.',
+    ],
     keywords: const ['gear', 'gearbox', 'ratio', 'teeth', 'torque', 'speed', 'rpm', 'transmission'],
     builder: (_) => const GearsLab(),
   ),
@@ -426,10 +571,10 @@ final List<Topic> dynamicsTopics = [
     title: 'Wheels, traction & slopes',
     summary: 'Can your robot climb this ramp? Wheel force, grip and gravity decide.',
     formulas: const [
-      'F_wheel = τ / r',
-      'F_grip(max) = μ · m·g·cos θ',
-      'F_gravity = m·g·sin θ',
-      'a = (min(F_wheel, F_grip) − F_gravity) / m',
+      r'F_{\text{wheel}} = \dfrac{\tau}{r}',
+      r'F_{\text{grip,max}} = \mu\, m\, g \cos\theta',
+      r'F_{\text{gravity}} = m\, g \sin\theta',
+      r'a = \dfrac{\min\left(F_{\text{wheel}},\ F_{\text{grip}}\right) - F_{\text{gravity}}}{m}',
     ],
     variables: const [
       Variable('τ', 'Motor torque at the wheels', 'N·m', 'Total torque from all driven wheels.'),
@@ -444,6 +589,11 @@ final List<Topic> dynamicsTopics = [
       'Make the wheels bigger. Wheel force drops: big wheels are fast but weak.',
     ],
     realWorld: 'Competition robots use high-grip wheels, keep weight over the driven wheels and pick wheel size and gearing together so the motors stay below their stall torque.',
+    assumptions: const [
+      'One friction coefficient μ. Once the wheels start slipping, grip actually drops (sliding friction is lower), so slipping wheels tend to keep slipping.',
+      'Weight is shared equally by all wheels, and there is no rolling resistance.',
+      'The motor gives the same torque at any speed. Real motors lose torque as they speed up (see the motor-curve topic).',
+    ],
     keywords: const ['traction', 'wheel', 'slope', 'incline', 'ramp', 'grip', 'friction', 'slip', 'climb'],
     builder: (_) => const TractionLab(),
   ),
@@ -455,10 +605,10 @@ final List<Topic> dynamicsTopics = [
     title: 'DC motor torque–speed curve',
     summary: 'Every DC motor has a straight-line trade-off between torque and speed. Pick the motor and gearbox for your load.',
     formulas: const [
-      'ω = ω_free · (1 − τ / τ_stall)',
-      'P = τ · ω',
-      'P_max at τ = τ_stall / 2',
-      'with gearbox G:  τ_stall × G·η,  ω_free / G',
+      r'\omega = \omega_{\text{free}} \left(1 - \dfrac{\tau}{\tau_{\text{stall}}}\right)',
+      r'P = \tau\, \omega',
+      r'P_{\max} \text{ at } \tau = \tfrac{1}{2}\,\tau_{\text{stall}}',
+      r'\text{gearbox } G: \quad \tau_{\text{stall}} \to G\,\eta\,\tau_{\text{stall}}, \quad \omega_{\text{free}} \to \dfrac{\omega_{\text{free}}}{G}',
     ],
     variables: const [
       Variable('τ_stall', 'Stall torque', 'N·m', 'Torque when held still (the motor draws maximum current).'),
@@ -473,6 +623,10 @@ final List<Topic> dynamicsTopics = [
       'Find the maximum power point: always at half the stall torque and half the free speed.',
     ],
     realWorld: 'Running a motor near stall overheats it. A good rule is to keep the continuous load under about 25–30% of stall torque.',
+    assumptions: const [
+      'An idealised brushed DC motor at constant voltage: a straight torque–speed line.',
+      'As the motor heats up its resistance rises, so stall torque falls. Gearbox efficiency is treated as constant.',
+    ],
     keywords: const ['dc motor', 'stall torque', 'free speed', 'torque speed curve', 'power', 'gearbox', 'motor selection'],
     builder: (_) => const MotorCurveLab(),
     code: const CodeExample(
@@ -517,9 +671,9 @@ final List<Topic> dynamicsTopics = [
     title: 'Joint torque & servo sizing',
     summary: 'How strong must the shoulder motor of a robot arm be? Gravity plus acceleration.',
     formulas: const [
-      'τ_gravity = (m_arm·L/2 + m_load·L) · g · cos θ',
-      'I = m_arm·L²/3 + m_load·L²',
-      'τ = I·α + τ_gravity',
+      r'\tau_{\text{gravity}} = \left(m_{\text{arm}} \dfrac{L}{2} + m_{\text{load}}\, L\right) g \cos\theta',
+      r'I = \tfrac{1}{3}\, m_{\text{arm}} L^2 + m_{\text{load}} L^2',
+      r'\tau = I\,\alpha + \tau_{\text{gravity}}',
     ],
     variables: const [
       Variable('θ', 'Arm angle', '°', '0° = horizontal (worst case for gravity).'),
@@ -534,6 +688,10 @@ final List<Topic> dynamicsTopics = [
       'Set α = 0 to see the torque needed just to hold the arm still.',
     ],
     realWorld: 'Hobby servos are rated in kg·cm. A 20 kg·cm servo ≈ 1.96 N·m, so pick one with at least 2× margin over your worst case.',
+    assumptions: const [
+      'The arm is a uniform rigid rod (its weight acts at the middle) and the payload is a point at the tip.',
+      'Friction and the motor\'s own inertia are ignored. Through a gearbox, the motor\'s inertia is multiplied by G², so it can be larger than the arm\'s!',
+    ],
     keywords: const ['joint torque', 'servo', 'inertia', 'moment of inertia', 'arm', 'gravity torque', 'sizing', 'kg cm'],
     builder: (_) => const JointTorqueLab(),
     code: const CodeExample(
@@ -574,10 +732,10 @@ final List<Topic> dynamicsTopics = [
     title: 'Robot arm dynamics & gravity compensation',
     summary: 'The full equations of motion of a 2-link arm, controlled by PD with optional gravity compensation.',
     formulas: const [
-      'M(q)·q̈ + C(q, q̇)·q̇ + G(q) = τ',
-      'τ = Kp·(q* − q) − Kd·q̇ + Ĝ(q)',
-      'G₁ = (m₁+m₂)·g·L₁·cos q₁ + m₂·g·L₂·cos(q₁+q₂)',
-      'G₂ = m₂·g·L₂·cos(q₁+q₂)',
+      r'M(q)\,\ddot{q} + C(q, \dot{q})\,\dot{q} + G(q) = \tau',
+      r'\tau = K_p\,(q^{*} - q) - K_d\,\dot{q} + \hat{G}(q)',
+      r'G_1 = (m_1 + m_2)\, g\, L_1 \cos q_1 + m_2\, g\, L_2 \cos(q_1 + q_2)',
+      r'G_2 = m_2\, g\, L_2 \cos(q_1 + q_2)',
     ],
     variables: const [
       Variable('q, q̇, q̈', 'Joint angles, velocities, accelerations', 'rad', 'The robot\'s state.'),
@@ -594,6 +752,10 @@ final List<Topic> dynamicsTopics = [
       'Increase the payload with compensation off, and watch the error grow.',
     ],
     realWorld: 'Industrial and collaborative arms (and most humanoids) run a model-based gravity compensation term inside their joint controllers. It makes them accurate with soft, safe gains.',
+    assumptions: const [
+      'Each link\'s mass is a point at its end. Real links have their mass spread out along them, which adds rotational inertia.',
+      'Joint friction is proportional to speed. The motors can give any torque (no limits) and the controller knows the exact joint angles and speeds.',
+    ],
     keywords: const ['dynamics', 'lagrange', 'equations of motion', 'mass matrix', 'coriolis', 'gravity compensation', 'pd control', 'computed torque', 'manipulator'],
     builder: (_) => const ArmDynamicsLab(),
     code: const CodeExample(
@@ -626,6 +788,145 @@ final List<Topic> dynamicsTopics = [
         'Your model is never perfect. Gravity compensation removes most of the sag, and a small integral term can remove the rest.',
         'Real motors take current, not torque: τ = k_t · I · G (torque constant × current × gear ratio).',
         'The full "computed torque" controller also cancels M(q) and C(q, q̇). It is more accurate but needs a good model.',
+      ],
+    ),
+  ),
+];
+
+// ───────────────────────────── ROBOT MOTION: A → B ─────────────────────────────
+
+final List<Topic> motionTopics = [
+  Topic(
+    id: 'arm-trajectory',
+    track: Track.robotics,
+    level: 3,
+    icon: Icons.timeline,
+    title: 'Moving an arm from A to B',
+    summary: 'Point-to-point motion: turn every joint together, or slide the gripper along a straight line. '
+        'With a smooth start and stop, or not.',
+    formulas: const [
+      r'\tau = \dfrac{t}{T}, \qquad s(\tau) = 3\tau^2 - 2\tau^3 \quad \text{(smooth)}',
+      r'\text{Joint space: } \mathbf{q}(t) = \mathbf{q}_A + s(\tau)\,(\mathbf{q}_B - \mathbf{q}_A)',
+      r'\text{Straight line: } \mathbf{p}(t) = \mathbf{p}_A + s(\tau)\,(\mathbf{p}_B - \mathbf{p}_A), \quad \mathbf{q}(t) = \mathrm{IK}(\mathbf{p}(t))',
+      r'\dot{q}_{\max} = \dfrac{3}{2} \cdot \dfrac{\Delta q}{T} \quad \text{(smooth profile)}',
+    ],
+    variables: const [
+      Variable('A, B', 'Start and goal', 'm', 'Gripper positions. Both must be inside the reachable ring.'),
+      Variable('T', 'Move duration', 's', 'Shorter moves need faster joints (and bigger motors).'),
+      Variable('τ', 'Normalised time', '—', 'Goes from 0 at the start to 1 at the end of the move.'),
+      Variable('s', 'Progress', '—', 'Fraction of the move done. The smooth profile starts and ends with zero speed.'),
+      Variable('q', 'Joint angles', 'rad', 'θ₁ and θ₂ together.'),
+      Variable('p', 'Gripper position', 'm', '(x, y) of the tip.'),
+    ],
+    tryThis: const [
+      'In joint space, watch the orange path: it curves, even though A and B are joined by a straight dashed line.',
+      'Switch to "Straight line". The gripper follows the dashed line, but the joints now move unevenly (see the graph).',
+      'Put A and B on opposite sides of the base. The straight line passes through the hole the arm cannot reach.',
+      'Compare the speed graphs: constant speed jumps instantly at the start (a jerk!), smooth ramps up and down.',
+      'Turn sound on and listen to the joint motors ramp up and down.',
+    ],
+    realWorld: 'Industrial robots use joint moves (MoveJ) for fast travel through free space and straight-line '
+        'moves (MoveL) for welding, gluing and inserting parts. Smooth profiles reduce vibration and motor wear.',
+    assumptions: const [
+      'The joints follow the planned angles perfectly. Real servos lag slightly behind, especially in fast moves.',
+      'Straight-line moves solve IK at every step. Near the edge of the reach (a "singularity") the joint speeds needed become very large.',
+    ],
+    keywords: const ['trajectory', 'path planning', 'point to point', 'movej', 'movel', 'cubic', 'motion profile', 'interpolation', 'a to b'],
+    builder: (_) => const ArmTrajectoryLab(),
+    code: const CodeExample(
+      title: 'Plan a smooth joint move',
+      language: 'Python',
+      lines: [
+        CodeLine('import numpy as np'),
+        CodeLine(''),
+        CodeLine('def smooth(tau):', 'Cubic profile: progress 0 → 1 with zero speed at both ends.'),
+        CodeLine('    tau = np.clip(tau, 0, 1)'),
+        CodeLine('    return 3 * tau**2 - 2 * tau**3'),
+        CodeLine(''),
+        CodeLine('def joint_move(q_a, q_b, T, dt=0.01):', 'q_a, q_b: joint angles at A and B (from inverse kinematics).'),
+        CodeLine('    t = np.arange(0, T + dt, dt)', 'Time stamps, one every dt seconds.'),
+        CodeLine('    s = smooth(t / T)', 'How far along the move we are at each time.'),
+        CodeLine('    return t, q_a + np.outer(s, q_b - q_a)', 'Every joint moves the same fraction s at once.'),
+        CodeLine(''),
+        CodeLine('t, q = joint_move(np.array([0.2, 1.1]), np.array([1.4, -0.6]), T=2.5)'),
+        CodeLine('for angles in q:', 'Send one set of angles per control cycle.'),
+        CodeLine('    robot.set_joint_angles(angles)', 'Placeholder for your robot\'s own API.'),
+        CodeLine('    sleep(0.01)'),
+      ],
+      inputs: [
+        Variable('q_a, q_b', 'numpy array', 'rad', 'Joint angles at the start and goal.'),
+        Variable('T', 'float', 's', 'Move duration.'),
+        Variable('dt', 'float', 's', 'Control period: how often you send a new set-point.'),
+      ],
+      tips: [
+        'For a straight-line move, interpolate the gripper position instead and call your IK function at every step.',
+        'Check the peak joint speed 1.5·Δq/T against your servo\'s datasheet before running it.',
+        'A quintic profile (10τ³ − 15τ⁴ + 6τ⁵) also starts and ends with zero acceleration: even smoother.',
+      ],
+    ),
+  ),
+  Topic(
+    id: 'go-to-goal',
+    track: Track.robotics,
+    level: 3,
+    icon: Icons.flag_outlined,
+    title: 'Driving a robot from A to B',
+    summary: 'How a two-wheeled robot reaches a goal: turn first and then drive, or steer while driving.',
+    formulas: const [
+      r'\rho = \sqrt{(x_B - x)^2 + (y_B - y)^2}',
+      r'\alpha = \mathrm{atan2}(y_B - y,\ x_B - x) - \theta',
+      r'v = \min(v_{\max},\ k_\rho\,\rho)\cos\alpha, \qquad \omega = k_\alpha\,\alpha',
+      r'v_R = v + \dfrac{\omega\, b}{2}, \qquad v_L = v - \dfrac{\omega\, b}{2}',
+    ],
+    variables: const [
+      Variable('ρ', 'Distance to goal', 'm', 'Shrinks to zero as the robot arrives.'),
+      Variable('α', 'Heading error', 'rad', 'How far the goal is from straight ahead. Positive = goal is to the left.'),
+      Variable('θ', 'Robot heading', 'rad', 'Direction the robot faces.'),
+      Variable('k_α', 'Steering gain', '1/s', 'Higher = turns towards the goal more aggressively.'),
+      Variable('v, ω', 'Forward and turning speed', 'm/s, rad/s', 'What the controller asks for.'),
+      Variable('v_L, v_R', 'Wheel speeds', 'm/s', 'What the motors actually do (limited to their top speed).'),
+    ],
+    tryThis: const [
+      'Choose "Turn, then drive": the wheels spin in opposite directions first (v_L = −v_R), then drive together.',
+      'Choose "Steer while driving": a smooth curve that is usually shorter in time.',
+      'Start facing away from the goal (heading 180°). Which strategy wastes more distance?',
+      'Lower the steering gain k_α: the robot swings wide. Raise it: it snaps towards the goal.',
+      'With sound on, hear the two wheel motors run at different pitches whenever the robot turns.',
+    ],
+    realWorld: 'This controller is the last step of most robot navigation stacks: a path planner gives way-points, '
+        'and a go-to-goal controller like this one drives from one way-point to the next.',
+    assumptions: const [
+      'The robot knows exactly where it is. Real robots must estimate their pose from odometry and sensors.',
+      'The wheels never slip and the motors reach any commanded speed instantly (no acceleration limit).',
+    ],
+    keywords: const ['go to goal', 'navigation', 'waypoint', 'mobile robot', 'differential drive', 'controller', 'a to b', 'pose'],
+    builder: (_) => const GoToGoalLab(),
+    code: const CodeExample(
+      title: 'Go-to-goal controller',
+      language: 'Python',
+      lines: [
+        CodeLine('import math'),
+        CodeLine(''),
+        CodeLine('V_MAX, K_RHO, K_ALPHA, B = 0.5, 1.2, 4.0, 0.3', 'Top speed (m/s), gains, wheel base (m).'),
+        CodeLine(''),
+        CodeLine('def go_to_goal(x, y, theta, gx, gy):', 'Current pose (x, y, theta) and goal (gx, gy).'),
+        CodeLine('    rho = math.hypot(gx - x, gy - y)', 'Distance to the goal.'),
+        CodeLine('    alpha = math.atan2(gy - y, gx - x) - theta', 'Angle between our nose and the goal.'),
+        CodeLine('    alpha = math.atan2(math.sin(alpha), math.cos(alpha))', 'Wrap to −π…π so we turn the short way round.'),
+        CodeLine('    if rho < 0.02:', 'Close enough: stop.'),
+        CodeLine('        return 0.0, 0.0'),
+        CodeLine('    v = min(V_MAX, K_RHO * rho) * max(0.0, math.cos(alpha))', 'Slow down near the goal, and don\'t drive while facing away.'),
+        CodeLine('    w = K_ALPHA * alpha', 'Turn towards the goal.'),
+        CodeLine('    return v - w * B / 2, v + w * B / 2', 'Left and right wheel speeds.'),
+      ],
+      inputs: [
+        Variable('x, y, theta', 'float', 'm, rad', 'Robot pose, e.g. from odometry (see the differential-drive topic).'),
+        Variable('gx, gy', 'float', 'm', 'Goal position.'),
+      ],
+      tips: [
+        'Call this every control cycle (e.g. 50 times per second) with a fresh pose estimate.',
+        'If a wheel speed exceeds V_MAX, scale BOTH wheels down by the same factor so the curve keeps its shape.',
+        'Odometry drifts: for long drives, correct the pose with a sensor (camera, lidar, GPS).',
       ],
     ),
   ),

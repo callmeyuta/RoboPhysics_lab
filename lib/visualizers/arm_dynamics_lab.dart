@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'arm_labs.dart';
 import 'common.dart';
@@ -80,6 +81,7 @@ class _ArmDynamicsLabState extends State<ArmDynamicsLab> with SingleTickerProvid
   double kp = 40, kd = 6, payload = 1, t1 = 30, t2 = 60;
   bool gravityComp = false;
   late final SimClock clock = SimClock(this);
+  final _r1 = RateMeter(), _r2 = RateMeter();
 
   @override
   void dispose() {
@@ -97,7 +99,22 @@ class _ArmDynamicsLabState extends State<ArmDynamicsLab> with SingleTickerProvid
     final c = VizColors.of(context);
     final run = simulateArm(kp: kp, kd: kd, payload: payload, gravityComp: gravityComp, t1Deg: t1, t2Deg: t2);
     final e1 = t1 - run.q1.last.dy, e2 = t2 - run.q2.last.dy;
+    double angleAt(List<Offset> q) {
+      final t = math.min(clock.time % (armDuration + 1), armDuration);
+      return q[(t / armDuration * (q.length - 1)).round().clamp(0, q.length - 1)].dy;
+    }
+
     return LabLayout(
+      // Joint motors hum with the simulated joint speed: loud while swinging up, quiet once settled.
+      // Low Kd (little damping) makes the hum wobble as the arm oscillates.
+      sounds: [
+        SoundSpec(SoundKind.motor, (dt) => clock.running
+            ? motorHum(_r1.update(angleAt(run.q1), dt), 300, low: 60, high: 260)
+            : SoundFrame.silent),
+        SoundSpec(SoundKind.motor, (dt) => clock.running
+            ? motorHum(_r2.update(angleAt(run.q2), dt), 300, low: 90, high: 380)
+            : SoundFrame.silent),
+      ],
       canvas: CanvasBox(aspectRatio: 16 / 10, painter: _ArmDynPainter(run, t1, t2, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [

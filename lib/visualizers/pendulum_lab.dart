@@ -2,10 +2,56 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 
-/// T = 2π√(L/g): a swinging pendulum with a scrolling θ(t) graph.
+/// Arithmetic–geometric mean, used for the exact pendulum period.
+double _agm(double a, double b) {
+  for (var i = 0; i < 30 && (a - b).abs() > 1e-15; i++) {
+    final m = (a + b) / 2;
+    b = math.sqrt(a * b);
+    a = m;
+  }
+  return a;
+}
+
+/// Period from the textbook formula T = 2π√(L/g) (small angles only).
+double smallAnglePeriod(double length, double g) => 2 * math.pi * math.sqrt(length / g);
+
+/// The true period of a pendulum released from [theta0Deg]: T = 2π√(L/g) / AGM(1, cos(θ₀/2)).
+double exactPeriod(double length, double g, double theta0Deg) =>
+    smallAnglePeriod(length, g) / _agm(1, math.cos(deg2rad(theta0Deg) / 2));
+
+/// The real swing, θ̈ = −(g/L)·sin θ, integrated over one exact period (it repeats after that).
+class PendulumExact {
+  PendulumExact(this.length, this.g, this.theta0Deg) : period = exactPeriod(length, g, theta0Deg) {
+    const n = 2000;
+    final dt = period / n;
+    var th = deg2rad(theta0Deg), w = 0.0;
+    double acc(double x) => -g / length * math.sin(x);
+    for (var i = 0; i <= n; i++) {
+      theta.add(th);
+      omega.add(w);
+      // Runge–Kutta 4: accurate even for large swings.
+      final k1t = w, k1w = acc(th);
+      final k2t = w + k1w * dt / 2, k2w = acc(th + k1t * dt / 2);
+      final k3t = w + k2w * dt / 2, k3w = acc(th + k2t * dt / 2);
+      final k4t = w + k3w * dt, k4w = acc(th + k3t * dt);
+      th += dt / 6 * (k1t + 2 * k2t + 2 * k3t + k4t);
+      w += dt / 6 * (k1w + 2 * k2w + 2 * k3w + k4w);
+    }
+  }
+
+  final double length, g, theta0Deg, period;
+  final theta = <double>[], omega = <double>[];
+
+  int _index(double t) => ((t % period) / period * (theta.length - 1)).round();
+  double thetaAt(double t) => theta[_index(t)];
+  double omegaAt(double t) => omega[_index(t)];
+}
+
+/// Exact pendulum vs the small-angle formula T = 2π√(L/g).
 class PendulumLab extends StatefulWidget {
   const PendulumLab({super.key});
 
@@ -15,6 +61,7 @@ class PendulumLab extends StatefulWidget {
 
 class _PendulumLabState extends State<PendulumLab> with SingleTickerProviderStateMixin {
   double length = 1.5, theta0 = 25, mass = 1, g = 9.81;
+  bool showApprox = true;
   late final SimClock clock = SimClock(this);
 
   @override
@@ -23,56 +70,52 @@ class _PendulumLabState extends State<PendulumLab> with SingleTickerProviderStat
     super.dispose();
   }
 
+  void _update(VoidCallback f) => setState(() {
+        f();
+        clock.reset();
+      });
+
   @override
   Widget build(BuildContext context) {
     final c = VizColors.of(context);
-    final period = 2 * math.pi * math.sqrt(length / g);
+    final exact = PendulumExact(length, g, theta0);
+    final approx = smallAnglePeriod(length, g);
+    final error = (exact.period - approx) / exact.period * 100;
     return LabLayout(
-      canvas: CanvasBox(painter: _PendulumPainter(length, theta0, mass, g, clock, c)),
+      // Air rushing past the bob: loudest at the bottom of the swing (fastest), silent at each end.
+      sounds: [
+        SoundSpec(SoundKind.whoosh, (_) {
+          if (!clock.running) return SoundFrame.silent;
+          final v = (exact.omegaAt(clock.time) * length).abs();
+          return SoundFrame(250 + 220 * v, (v / 6).clamp(0.0, 1.0));
+        }),
+      ],
+      canvas: CanvasBox(painter: _PendulumPainter(exact, mass, showApprox, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Period T', fmt(period, 2), unit: 's', color: c.primary),
-        Readout('Frequency f = 1/T', fmt(1 / period, 2), unit: 'Hz'),
-        Readout('Swings per minute', fmt(60 / period, 0)),
+        Readout('Formula T = 2π√(L/g)', fmt(approx, 3), unit: 's', color: c.secondary),
+        Readout('True period', fmt(exact.period, 3), unit: 's', color: c.primary),
+        Readout('Formula is off by', '${fmt(error, error < 1 ? 2 : 1)} %', color: error > 2 ? c.danger : c.good),
         Readout('Effect of mass on T', 'none', color: c.good),
       ],
       controls: [
-        ParamSlider(
-          symbol: 'L',
-          label: 'String length',
-          value: length,
-          min: 0.2,
-          max: 3,
-          unit: 'm',
-          decimals: 2,
-          onChanged: (v) => setState(() => length = v),
-        ),
-        ParamSlider(
-          symbol: 'θ₀',
-          label: 'Release angle',
-          value: theta0,
-          min: 3,
-          max: 45,
-          unit: '°',
-          decimals: 0,
-          color: c.accent,
-          onChanged: (v) => setState(() => theta0 = v),
-        ),
-        ParamSlider(
-          symbol: 'm',
-          label: 'Bob mass (try it: T does not change!)',
-          value: mass,
-          min: 0.1,
-          max: 5,
-          unit: 'kg',
-          color: c.secondary,
-          onChanged: (v) => setState(() => mass = v),
-        ),
+        ParamSlider(symbol: 'L', label: 'String length', value: length, min: 0.2, max: 3, unit: 'm', decimals: 2,
+            onChanged: (v) => _update(() => length = v)),
+        ParamSlider(symbol: 'θ₀', label: 'Release angle (try a big one!)', value: theta0, min: 3, max: 170, unit: '°',
+            decimals: 0, color: c.accent, onChanged: (v) => _update(() => theta0 = v)),
+        ParamSlider(symbol: 'm', label: 'Bob mass (try it: T does not change!)', value: mass, min: 0.1, max: 5, unit: 'kg',
+            color: c.secondary, onChanged: (v) => setState(() => mass = v)),
         ChoiceRow<double>(
           label: 'Gravity g',
           value: g,
           options: {9.81: 'Earth', 3.71: 'Mars', 1.62: 'Moon', 24.79: 'Jupiter'},
-          onChanged: (v) => setState(() => g = v),
+          onChanged: (v) => _update(() => g = v),
+        ),
+        ToggleRow(
+          label: 'Show the small-angle formula as a ghost',
+          subtitle: 'The faint bob follows θ₀·cos(√(g/L)·t). At small angles it matches; at large angles it runs ahead.',
+          value: showApprox,
+          onChanged: (v) => setState(() => showApprox = v),
         ),
       ],
     );
@@ -80,21 +123,24 @@ class _PendulumLabState extends State<PendulumLab> with SingleTickerProviderStat
 }
 
 class _PendulumPainter extends CustomPainter {
-  _PendulumPainter(this.length, this.theta0, this.mass, this.g, this.clock, this.c) : super(repaint: clock);
-  final double length, theta0, mass, g;
+  _PendulumPainter(this.p, this.mass, this.showApprox, this.clock, this.c) : super(repaint: clock);
+  final PendulumExact p;
+  final double mass;
+  final bool showApprox;
   final SimClock clock;
   final VizColors c;
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = clock.time;
-    final omega = math.sqrt(g / length);
-    final th0 = deg2rad(theta0);
-    double theta(double tt) => th0 * math.cos(omega * tt); // small-angle solution
+    final omega = math.sqrt(p.g / p.length);
+    final th0 = deg2rad(p.theta0Deg);
+    double approx(double tt) => th0 * math.cos(omega * tt); // small-angle solution
 
-    final pivot = Offset(size.width * 0.3, size.height * 0.1);
-    final pxPerM = size.height * 0.72 / 3.0;
-    final lenPx = length * pxPerM;
+    final big = p.theta0Deg > 90;
+    final pivot = Offset(size.width * 0.3, size.height * (big ? 0.45 : 0.1));
+    final pxPerM = size.height * (big ? 0.4 : 0.72) / 3.0;
+    final lenPx = p.length * pxPerM;
     Offset bobAt(double th) => pivot + Offset(math.sin(th), math.cos(th)) * lenPx;
 
     // Ceiling.
@@ -108,31 +154,45 @@ class _PendulumPainter extends CustomPainter {
     final arc = Path()..addArc(Rect.fromCircle(center: pivot, radius: lenPx), math.pi / 2 - th0, 2 * th0);
     drawDashedPath(canvas, arc, strokePaint(c.accent.withValues(alpha: 0.6), 1.4));
 
-    // Fading trail.
-    for (var i = 12; i >= 1; i--) {
-      canvas.drawCircle(bobAt(theta(t - i * 0.035)), 4, fillPaint(c.primary.withValues(alpha: 0.35 * (1 - i / 13))));
+    final r = 8 + 6 * math.sqrt(mass);
+    if (showApprox) {
+      final ghost = bobAt(approx(t));
+      canvas.drawLine(pivot, ghost, strokePaint(c.secondary.withValues(alpha: 0.35), 1.5));
+      canvas.drawCircle(ghost, r, strokePaint(c.secondary.withValues(alpha: 0.6), 2));
     }
 
-    final th = theta(t);
+    // Fading trail of the real pendulum.
+    for (var i = 12; i >= 1; i--) {
+      canvas.drawCircle(bobAt(p.thetaAt(t - i * 0.035)), 4, fillPaint(c.primary.withValues(alpha: 0.35 * (1 - i / 13))));
+    }
+    final th = p.thetaAt(t);
     final bob = bobAt(th);
     canvas.drawLine(pivot, bob, strokePaint(c.text, 2));
     canvas.drawCircle(pivot, 4, fillPaint(c.text));
-    final r = 8 + 6 * math.sqrt(mass);
     canvas.drawCircle(bob, r, fillPaint(c.primary));
     canvas.drawCircle(bob, r, strokePaint(c.background, 1.5));
     drawText(canvas, 'θ = ${fmt(rad2deg(th), 0)}°', pivot + const Offset(10, 18), color: c.accent, size: 12, weight: FontWeight.w700);
-    drawText(canvas, 'L = ${fmt(length, 2)} m', pivot + Offset(-8, lenPx / 2), color: c.textDim, size: 11, anchor: Alignment.centerRight);
+    drawText(canvas, 'L = ${fmt(p.length, 2)} m', pivot + Offset(-8, lenPx / 2), color: c.textDim, size: 11, anchor: Alignment.centerRight);
 
-    // θ(t) graph for the last 6 seconds.
+    // θ(t) graph for the last 6 seconds: real (solid) and formula (dashed).
     final rect = Rect.fromLTWH(size.width * 0.6, size.height * 0.16, size.width * 0.37, size.height * 0.66);
     const window = 6.0;
-    final graph = Graph(rect, xMin: t - window, xMax: t, yMin: -50, yMax: 50);
+    final yMax = math.max(50.0, p.theta0Deg + 10);
+    final graph = Graph(rect, xMin: t - window, xMax: t, yMin: -yMax, yMax: yMax);
     graph.drawFrame(canvas, c, xLabel: 't (s)', yLabel: 'θ (°)');
-    graph.plot(canvas, [for (var i = 0; i <= 200; i++) Offset(t - window + window * i / 200, rad2deg(theta(t - window + window * i / 200)))],
+    if (showApprox) {
+      graph.plot(canvas, [for (var i = 0; i <= 200; i++) Offset(t - window + window * i / 200, rad2deg(approx(t - window + window * i / 200)))],
+          strokePaint(c.secondary, 1.6), dashed: true);
+    }
+    graph.plot(canvas, [for (var i = 0; i <= 200; i++) Offset(t - window + window * i / 200, rad2deg(p.thetaAt(t - window + window * i / 200)))],
         strokePaint(c.primary, 2.2));
     canvas.drawCircle(graph.map(t, rad2deg(th)), 4, fillPaint(c.primary));
-    drawText(canvas, 'T = 2π√(L/g) = ${fmt(2 * math.pi / omega, 2)} s', Offset(rect.left, rect.top - 6),
-        color: c.text, size: 12, weight: FontWeight.w700, anchor: Alignment.bottomLeft);
+    drawText(canvas, '— real swing', Offset(rect.left, rect.top - 22), color: c.primary, size: 11, weight: FontWeight.w700,
+        anchor: Alignment.bottomLeft);
+    if (showApprox) {
+      drawText(canvas, '- - small-angle formula', Offset(rect.left, rect.top - 6), color: c.secondary, size: 11,
+          weight: FontWeight.w700, anchor: Alignment.bottomLeft);
+    }
   }
 
   @override

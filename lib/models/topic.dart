@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/tex.dart';
+
 enum Track { physics, electronics, robotics, dynamics }
 
 extension TrackInfo on Track {
@@ -81,6 +83,7 @@ class Topic {
     this.realWorld,
     this.code,
     this.keywords = const [],
+    this.assumptions = const [],
   });
 
   final String id;
@@ -97,13 +100,16 @@ class Topic {
   final CodeExample? code;
   final List<String> keywords;
 
+  /// What the formulas and the lab leave out or simplify, so students know where the model stops being true.
+  final List<String> assumptions;
+
   bool matches(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
     final haystack = [
       title,
       summary,
-      ...formulas,
+      ...formulas.map(texToPlain),
       ...keywords,
       for (final v in variables) '${v.symbol} ${v.name}',
     ].join(' ').toLowerCase();

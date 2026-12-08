@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
+import 'view3d.dart';
 
 /// y(x, t) = A sin(2π(x/λ − f t)), optionally superposed with a second wave.
 class WaveLab extends StatefulWidget {
@@ -15,7 +17,7 @@ class WaveLab extends StatefulWidget {
 
 class _WaveLabState extends State<WaveLab> with SingleTickerProviderStateMixin {
   double amp = 1, lambda = 4, freq = 0.5, lambda2 = 3.4;
-  bool superpose = false;
+  bool superpose = false, surface3d = false;
   late final SimClock clock = SimClock(this);
 
   @override
@@ -28,12 +30,36 @@ class _WaveLabState extends State<WaveLab> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final c = VizColors.of(context);
     final v = freq * lambda;
+    // Signal-generator tones, like feeding the wave to an oscilloscope and a speaker. The lab's
+    // frequencies are too low to hear, so each is played 440× higher: double f → one octave up.
+    // Loudness follows amplitude. With a second wave (same speed, f₂ = v/λ₂) you hear beats.
+    SoundFrame tone(double f) => clock.running ? SoundFrame(440 * f, amp / 2.2) : SoundFrame.silent;
     return LabLayout(
-      canvas: CanvasBox(
-        aspectRatio: 16 / 9,
-        painter: _WavePainter(amp, lambda, freq, superpose ? lambda2 : null, clock, c),
-      ),
-      toolbar: Row(children: [PlaybackBar(clock: clock)]),
+      sounds: [
+        SoundSpec(SoundKind.tone, (_) => tone(freq)),
+        if (superpose) SoundSpec(SoundKind.tone, (_) => tone(v / lambda2)),
+      ],
+      canvas: surface3d
+          ? Orbit3DBox(
+              aspectRatio: 16 / 9,
+              semanticLabel: 'A wave on a water surface in 3D. From the side it is the sine curve; '
+                  'from above you only see stripes of crests and troughs.',
+              initial: View3D.angled,
+              painter: (view) => _Wave3DPainter(amp, lambda, freq, superpose ? lambda2 : null, clock, view, c),
+            )
+          : CanvasBox(
+              aspectRatio: 16 / 9,
+              painter: _WavePainter(amp, lambda, freq, superpose ? lambda2 : null, clock, c),
+            ),
+      toolbar: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        PlaybackBar(clock: clock),
+        FilterChip(
+          avatar: const Icon(Icons.threed_rotation, size: 18),
+          label: const Text('3D water surface'),
+          selected: surface3d,
+          onSelected: (x) => setState(() => surface3d = x),
+        ),
+      ]),
       readouts: [
         Readout('Wave speed v = fλ', fmt(v, 2), unit: 'm/s', color: c.primary),
         Readout('Period T = 1/f', fmt(1 / freq, 2), unit: 's'),
@@ -164,6 +190,62 @@ class _WavePainter extends CustomPainter {
 
     drawText(canvas, 'energy travels → at v = ${fmt(v, 2)} m/s', Offset(graph.rect.right - 4, graph.rect.top + 4),
         color: c.textDim, size: 11, anchor: Alignment.topRight, background: c.background);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+/// The same wave as a surface: z = A sin(2π(x/λ − f t)) for every y, like a wave on a pond seen in 3D.
+class _Wave3DPainter extends CustomPainter {
+  _Wave3DPainter(this.amp, this.lambda, this.freq, this.lambda2, this.clock, this.view, this.c) : super(repaint: clock);
+  final double amp, lambda, freq;
+  final double? lambda2;
+  final SimClock clock;
+  final View3D view;
+  final VizColors c;
+
+  static const xMax = 16.0, yMax = 6.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = clock.time;
+    final v = freq * lambda;
+    double h(double x) =>
+        amp * math.sin(2 * math.pi * (x / lambda - freq * t)) +
+        (lambda2 == null ? 0 : amp * math.sin(2 * math.pi * (x - v * t) / lambda2!));
+    final hMax = lambda2 == null ? amp : 2 * amp;
+    final pr = Projector(view, size, center: const Vec3(xMax / 2, yMax / 2, 0), radius: xMax / 2, zoom: 1.05);
+
+    // Lines across the surface (constant x), coloured by height: crests bright, troughs dark.
+    // Seen from above, only these colours remain: stripes.
+    const nx = 120;
+    for (var i = 0; i <= nx; i++) {
+      final x = xMax * i / nx;
+      final z = h(x);
+      final k = hMax == 0 ? 0.5 : (z / hMax + 1) / 2;
+      final col = Color.lerp(c.secondary.withValues(alpha: 0.35), c.primary, k)!;
+      canvas.drawLine(pr.p(Vec3(x, 0, z)), pr.p(Vec3(x, yMax, z)), strokePaint(col, 1.6));
+    }
+    // Lines along the wave (constant y): from the side these are the familiar sine curve.
+    for (var j = 0; j <= 6; j++) {
+      final y = yMax * j / 6;
+      final pts = [for (var i = 0; i <= 300; i++) Vec3(xMax * i / 300, y, h(xMax * i / 300))];
+      canvas.drawPath(pr.polyline(pts), strokePaint(j == 0 ? c.accent : c.primary.withValues(alpha: 0.5), j == 0 ? 2.6 : 1));
+    }
+
+    // A floating buoy: it only bobs up and down.
+    const bx = 1.5, by = 3.0;
+    final bz = h(bx);
+    drawDashedLine(canvas, pr.p(Vec3(bx, by, -hMax - 0.3)), pr.p(Vec3(bx, by, hMax + 0.3)),
+        strokePaint(c.danger.withValues(alpha: 0.5), 1));
+    canvas.drawCircle(pr.p(Vec3(bx, by, bz)), 7, fillPaint(c.danger));
+
+    // Direction of travel.
+    drawArrow(canvas, pr.p(const Vec3(xMax * 0.6, yMax + 0.6, 0)), pr.p(const Vec3(xMax * 0.85, yMax + 0.6, 0)), c.textDim,
+        width: 1.5, head: 7);
+    drawText(canvas, 'buoy only bobs ↕ · energy travels → at ${fmt(v, 2)} m/s', Offset(10, size.height - 8),
+        color: c.textDim, size: 10, anchor: Alignment.bottomLeft, background: c.background);
   }
 
   @override

@@ -24,7 +24,11 @@ final List<Topic> coreTopics = [
     icon: Icons.directions_car_outlined,
     title: 'Motion with constant acceleration',
     summary: 'How position and velocity change over time when acceleration stays the same.',
-    formulas: const ['v = u + a·t', 's = u·t + ½·a·t²', 'v² = u² + 2·a·s'],
+    formulas: const [
+      r'v = u + a\,t',
+      r's = u\,t + \tfrac{1}{2}\,a\,t^2',
+      r'v^2 = u^2 + 2\,a\,s',
+    ],
     variables: const [
       Variable('u', 'Initial velocity', 'm/s', 'How fast the object moves at t = 0. Negative means moving backwards.'),
       Variable('v', 'Final velocity', 'm/s', 'Velocity at time t.'),
@@ -38,6 +42,10 @@ final List<Topic> coreTopics = [
       'The shaded area under the v–t graph always equals the displacement. Compare it with the s–t graph.',
     ],
     realWorld: 'Robots use these equations to plan smooth motion profiles: speed up at a fixed rate, cruise, then slow down so the robot stops exactly on target.',
+    assumptions: const [
+      'The acceleration is exactly constant. A real car\'s acceleration changes with speed, gear and air drag.',
+      'Motion is along one straight line, and the object is treated as a point.',
+    ],
     keywords: const ['suvat', 'velocity', 'displacement', 'speed', 'graph'],
     builder: (_) => const KinematicsLab(),
   ),
@@ -48,7 +56,11 @@ final List<Topic> coreTopics = [
     icon: Icons.open_with,
     title: "Newton's second law & friction",
     summary: 'Net force makes things accelerate. Friction fights back, up to a limit.',
-    formulas: const ['F_net = m·a', 'f_max = μ·N = μ·m·g', 'a = (F − f) / m'],
+    formulas: const [
+      r'F_{\text{net}} = m\,a',
+      r'f_{\max} = \mu\,N = \mu\,m\,g',
+      r'a = \dfrac{F - f}{m}',
+    ],
     variables: const [
       Variable('F', 'Applied force', 'N', 'The push you give the block.'),
       Variable('m', 'Mass', 'kg', 'How much matter: more mass needs more force for the same acceleration.'),
@@ -63,6 +75,10 @@ final List<Topic> coreTopics = [
       'Set μ = 0 (ice). Any force at all makes the block accelerate.',
     ],
     realWorld: 'Choosing drive motors: a heavy robot on carpet (high μ) needs much more force to start moving than the same robot on a smooth floor.',
+    assumptions: const [
+      'One friction coefficient μ for both starting and sliding. In reality static friction μₛ is a bit larger than sliding friction μₖ, which is why a heavy box "breaks loose" suddenly.',
+      'No air resistance, and the floor is flat (so N = m·g).',
+    ],
     keywords: const ['force', 'mass', 'friction', 'fbd', 'free body diagram'],
     builder: (_) => const NewtonLab(),
   ),
@@ -74,10 +90,10 @@ final List<Topic> coreTopics = [
     title: 'Projectile motion (the parabola)',
     summary: 'Launch something at a speed and angle and watch gravity bend its path into a parabola.',
     formulas: const [
-      'x(t) = v₀·cos θ · t',
-      'y(t) = h₀ + v₀·sin θ · t − ½·g·t²',
-      'R = v₀²·sin 2θ / g   (when h₀ = 0)',
-      'H = h₀ + (v₀·sin θ)² / 2g',
+      r'x(t) = v_0 \cos\theta \cdot t',
+      r'y(t) = h_0 + v_0 \sin\theta \cdot t - \tfrac{1}{2}\,g\,t^2',
+      r'R = \dfrac{v_0^2 \sin 2\theta}{g} \quad (h_0 = 0)',
+      r'H = h_0 + \dfrac{(v_0 \sin\theta)^2}{2g}',
     ],
     variables: const [
       Variable('v₀', 'Launch speed', 'm/s', 'How hard it is thrown.'),
@@ -95,6 +111,11 @@ final List<Topic> coreTopics = [
       'Raise h₀ to 20 m. The best angle for max range is now less than 45°.',
     ],
     realWorld: 'Ball-shooting robots in competitions use this to pick flywheel speed and hood angle for a given distance to the goal.',
+    assumptions: const [
+      'No air resistance. A real ball lands shorter than the formula says, and its path is not symmetric: it comes down more steeply.',
+      'Gravity g is constant and points straight down (true near the ground; over long distances the Earth\'s curvature matters).',
+      'The object is a point: no spin. Spin makes real balls curve (the Magnus effect).',
+    ],
     keywords: const ['parabola', 'trajectory', 'throw', 'launch', 'angle', 'range', 'gravity'],
     builder: (_) => const ProjectileLab(),
   ),
@@ -105,7 +126,12 @@ final List<Topic> coreTopics = [
     icon: Icons.waves,
     title: 'Waves: wavelength, frequency & speed',
     summary: 'See how amplitude, wavelength and frequency shape a travelling wave, and what happens when two waves add.',
-    formulas: const ['y(x,t) = A·sin(2π(x/λ − f·t))', 'v = f·λ', 'T = 1/f', 'k = 2π/λ,  ω = 2πf'],
+    formulas: const [
+      r'y(x,t) = A \sin\!\left(2\pi\left(\dfrac{x}{\lambda} - f\,t\right)\right)',
+      r'v = f\,\lambda',
+      r'T = \dfrac{1}{f}',
+      r'k = \dfrac{2\pi}{\lambda}, \qquad \omega = 2\pi f',
+    ],
     variables: const [
       Variable('A', 'Amplitude', 'm', 'Height of a crest above the middle line. Relates to the energy carried.'),
       Variable('λ', 'Wavelength', 'm', 'Distance from one crest to the next.'),
@@ -120,6 +146,11 @@ final List<Topic> coreTopics = [
       'Turn on the second wave with λ₂ close to λ. The sum shows "beats" (groups of waves).',
     ],
     realWorld: 'Ultrasonic distance sensors (HC-SR04) send 40 kHz sound waves. Knowing v = fλ in air (≈343 m/s) explains their resolution and range.',
+    assumptions: const [
+      'A perfect sine wave that never loses energy. Real waves spread out and fade.',
+      'The medium is linear, so two waves simply add (superposition). Very large waves break this rule.',
+      'All wavelengths travel at the same speed (no dispersion). Water waves are an exception: long ones travel faster.',
+    ],
     keywords: const ['wave', 'sine', 'frequency', 'wavelength', 'amplitude', 'superposition', 'interference', 'sound'],
     builder: (_) => const WaveLab(),
   ),
@@ -130,11 +161,15 @@ final List<Topic> coreTopics = [
     icon: Icons.access_time,
     title: 'Simple pendulum',
     summary: 'Why a pendulum keeps time: its period depends only on length and gravity.',
-    formulas: const ['T = 2π·√(L / g)', 'θ(t) = θ₀·cos(√(g/L) · t)'],
+    formulas: const [
+      r'T \approx 2\pi \sqrt{\dfrac{L}{g}} \quad \text{(small angles)}',
+      r'\theta(t) \approx \theta_0 \cos\!\left(\sqrt{\dfrac{g}{L}}\; t\right)',
+      r'\text{Exact: } \ddot{\theta} = -\dfrac{g}{L}\sin\theta, \qquad T = 2\pi\sqrt{\dfrac{L}{g}}\left(1 + \dfrac{\theta_0^2}{16} + \dfrac{11\,\theta_0^4}{3072} + \cdots\right)',
+    ],
     variables: const [
       Variable('L', 'Length', 'm', 'From pivot to the centre of the bob.'),
       Variable('g', 'Gravity', 'm/s²', 'Stronger gravity means faster swings.'),
-      Variable('θ₀', 'Release angle', '°', 'How far it starts from vertical. The formula is accurate for small angles (< ~20°).'),
+      Variable('θ₀', 'Release angle', '°', 'How far it starts from vertical. The simple formula is accurate only for small angles (below about 20°).'),
       Variable('T', 'Period', 's', 'Time for one full back-and-forth swing.'),
       Variable('m', 'Mass', 'kg', 'Does NOT appear in the formula. Try it!'),
     ],
@@ -142,8 +177,14 @@ final List<Topic> coreTopics = [
       'Make L four times longer. The period only doubles (square root!).',
       'Change the mass: the period stays the same.',
       'Go to the Moon: the pendulum swings about 2.5× slower.',
+      'Raise the release angle to 90° or more. Watch the real bob (solid) fall behind the formula\'s ghost: big swings take longer.',
     ],
     realWorld: 'A robot arm swinging a load behaves like a pendulum. Moving it near the natural frequency causes big unwanted swings.',
+    assumptions: const [
+      'T = 2π√(L/g) is an APPROXIMATION: it uses sin θ ≈ θ, which is only true for small angles. The formula is 0.8 % too short at 20°, 4 % at 45° and 18 % at 90°. The lab simulates the exact equation θ̈ = −(g/L)·sin θ.',
+      'A massless string and a point-sized bob. A real bob has size, which makes the period slightly longer.',
+      'No air drag or friction at the pivot, so the swing never dies down.',
+    ],
     keywords: const ['oscillation', 'period', 'harmonic', 'swing', 'shm'],
     builder: (_) => const PendulumLab(),
   ),
@@ -154,7 +195,10 @@ final List<Topic> coreTopics = [
     icon: Icons.settings_outlined,
     title: 'Torque & levers',
     summary: 'The turning effect of a force. This is what every robot joint motor must produce.',
-    formulas: const ['τ = r · F · sin φ', 'τ = r · F⊥'],
+    formulas: const [
+      r'\tau = r\,F \sin\varphi',
+      r'\tau = r\,F_{\perp}',
+    ],
     variables: const [
       Variable('τ', 'Torque', 'N·m', 'Turning effect about the pivot.'),
       Variable('r', 'Lever arm', 'm', 'Distance from the pivot to where the force acts.'),
@@ -167,6 +211,10 @@ final List<Topic> coreTopics = [
       'Read "Mass this could hold": how heavy a load the joint can support at the tip.',
     ],
     realWorld: 'Servo datasheets list stall torque in kg·cm. 10 kg·cm ≈ 0.98 N·m, so that servo can hold 1 kg on a 10 cm arm, or only 0.5 kg on a 20 cm arm.',
+    assumptions: const [
+      'The lever is perfectly rigid and nothing is moving yet (statics).',
+      'The force acts at a single point.',
+    ],
     keywords: const ['moment', 'lever', 'motor', 'servo', 'rotation'],
     builder: (_) => const TorqueLab(),
   ),
@@ -177,7 +225,11 @@ final List<Topic> coreTopics = [
     icon: Icons.linear_scale,
     title: 'Spring–mass–damper',
     summary: 'Oscillation and damping: the model behind suspensions, compliant joints and control systems.',
-    formulas: const ['m·ẍ + c·ẋ + k·x = 0', 'ωₙ = √(k / m)', 'ζ = c / (2·√(k·m))'],
+    formulas: const [
+      r'm\,\ddot{x} + c\,\dot{x} + k\,x = 0',
+      r'\omega_n = \sqrt{\dfrac{k}{m}}',
+      r'\zeta = \dfrac{c}{2\sqrt{k\,m}}',
+    ],
     variables: const [
       Variable('m', 'Mass', 'kg', 'The moving mass.'),
       Variable('k', 'Spring stiffness', 'N/m', 'Force per metre of stretch (Hooke: F = −k·x).'),
@@ -191,6 +243,11 @@ final List<Topic> coreTopics = [
       'Increase k. It oscillates faster. Increase m. It oscillates slower.',
     ],
     realWorld: 'A closed-loop motor controller behaves exactly like this system. Tuning a controller means picking an effective k and c.',
+    assumptions: const [
+      'The spring obeys Hooke\'s law F = −k·x exactly. Real springs only do this for small stretches.',
+      'Damping is proportional to speed (viscous, like a shock absorber). Dry friction behaves differently.',
+      'The spring itself has no mass.',
+    ],
     keywords: const ['hooke', 'spring', 'damping', 'oscillation', 'shm', 'vibration', 'second order'],
     builder: (_) => const SpringLab(),
   ),
@@ -204,9 +261,9 @@ final List<Topic> coreTopics = [
     title: '2D rotation & coordinate frames',
     summary: 'Convert a point from a robot\'s own frame to the world frame with a rotation matrix plus a translation.',
     formulas: const [
-      'R(θ) = [cos θ  −sin θ; sin θ  cos θ]',
-      'p_A = R(θ)·p_B + t',
-      'T_AB = [R  t; 0  1]  (homogeneous)',
+      r'R(\theta) = \begin{bmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{bmatrix}',
+      r'\mathbf{p}_A = R(\theta)\, \mathbf{p}_B + \mathbf{t}',
+      r'T_{AB} = \begin{bmatrix} R & \mathbf{t} \\ \mathbf{0} & 1 \end{bmatrix} \quad \text{(homogeneous)}',
     ],
     variables: const [
       Variable('θ', 'Rotation angle', '°', 'How much frame B is rotated relative to frame A (counter-clockwise positive).'),
@@ -220,6 +277,10 @@ final List<Topic> coreTopics = [
       'Watch the matrix: the first column is where B\'s x-axis points, the second is B\'s y-axis.',
     ],
     realWorld: 'A lidar on a robot reports obstacles in the robot\'s frame. To put them on a map you apply exactly this transform using the robot\'s pose.',
+    assumptions: const [
+      'No approximation: rotations and translations of rigid frames are exact.',
+      'This is 2D. In 3D the rotation becomes a 3×3 matrix and the homogeneous transform 4×4.',
+    ],
     keywords: const ['rotation matrix', 'transform', 'frame', 'homogeneous', 'coordinates', 'pose'],
     builder: (_) => const TransformLab(),
     code: const CodeExample(
@@ -260,9 +321,9 @@ final List<Topic> coreTopics = [
     title: 'Forward kinematics (2-link arm)',
     summary: 'Given the joint angles, where is the gripper? Move the joints and watch the end effector.',
     formulas: const [
-      'x = L₁·cos θ₁ + L₂·cos(θ₁ + θ₂)',
-      'y = L₁·sin θ₁ + L₂·sin(θ₁ + θ₂)',
-      'φ = θ₁ + θ₂   (gripper orientation)',
+      r'x = L_1 \cos\theta_1 + L_2 \cos(\theta_1 + \theta_2)',
+      r'y = L_1 \sin\theta_1 + L_2 \sin(\theta_1 + \theta_2)',
+      r'\varphi = \theta_1 + \theta_2 \quad \text{(gripper orientation)}',
     ],
     variables: const [
       Variable('L₁, L₂', 'Link lengths', 'm', 'Distance between joint centres.'),
@@ -277,6 +338,10 @@ final List<Topic> coreTopics = [
       'Make L₁ = L₂. The hole in the green workspace disappears, so the tip can reach the base.',
     ],
     realWorld: 'Every robot arm controller runs FK hundreds of times per second to know where its tool is from the joint encoder readings.',
+    assumptions: const [
+      'The links are perfectly rigid and the joints have no play. Real arms bend and have gear backlash, so the true tip position can differ by a few millimetres.',
+      'A planar (2D) arm. Most real arms move in 3D and need 3D transforms.',
+    ],
     keywords: const ['fk', 'arm', 'manipulator', 'joint', 'end effector', 'kinematics', 'dh'],
     builder: (_) => const ForwardKinematicsLab(),
     code: const CodeExample(
@@ -317,9 +382,9 @@ final List<Topic> coreTopics = [
     title: 'Inverse kinematics (2-link arm)',
     summary: 'The reverse question: where do the joints need to be so the gripper reaches a target? Drag the target and see.',
     formulas: const [
-      'D = (x² + y² − L₁² − L₂²) / (2·L₁·L₂)',
-      'θ₂ = ± acos(D)',
-      'θ₁ = atan2(y, x) − atan2(L₂·sin θ₂, L₁ + L₂·cos θ₂)',
+      r'D = \dfrac{x^2 + y^2 - L_1^2 - L_2^2}{2\, L_1 L_2}',
+      r'\theta_2 = \pm \arccos D',
+      r'\theta_1 = \mathrm{atan2}(y,\, x) - \mathrm{atan2}\!\left(L_2 \sin\theta_2,\ L_1 + L_2 \cos\theta_2\right)',
     ],
     variables: const [
       Variable('x, y', 'Target position', 'm', 'Where you want the gripper.'),
@@ -333,6 +398,10 @@ final List<Topic> coreTopics = [
       'Put the target on the outer edge. Both solutions merge into one (arm fully stretched).',
     ],
     realWorld: 'Pick-and-place: a camera finds an object at (x, y), IK converts that into the servo angles to send.',
+    assumptions: const [
+      'Exact for a 2-link planar arm. With 3 or more joints in a plane there are infinitely many solutions, and robots then use numerical methods (iterating towards the target).',
+      'The links are rigid and the joints have no limits. Real joints can only turn so far, which rules out some solutions.',
+    ],
     keywords: const ['ik', 'arm', 'target', 'reach', 'atan2', 'kinematics', 'solve'],
     builder: (_) => const InverseKinematicsLab(),
     code: const CodeExample(
@@ -379,9 +448,9 @@ final List<Topic> coreTopics = [
     title: 'Differential drive kinematics',
     summary: 'How a two-wheeled robot steers just by spinning its wheels at different speeds.',
     formulas: const [
-      'v = (v_R + v_L) / 2',
-      'ω = (v_R − v_L) / b',
-      'R = v / ω = (b/2)·(v_R + v_L)/(v_R − v_L)',
+      r'v = \dfrac{v_R + v_L}{2}',
+      r'\omega = \dfrac{v_R - v_L}{b}',
+      r'R = \dfrac{v}{\omega} = \dfrac{b}{2} \cdot \dfrac{v_R + v_L}{v_R - v_L}',
     ],
     variables: const [
       Variable('v_L, v_R', 'Wheel speeds', 'm/s', 'Ground speed of each wheel = wheel radius × wheel angular speed.'),
@@ -397,6 +466,10 @@ final List<Topic> coreTopics = [
       'Increase b with the same speeds. The robot turns more slowly.',
     ],
     realWorld: 'Line followers, Roombas and most hobby robots are differential drive. Odometry (dead-reckoning) integrates these equations from wheel encoders.',
+    assumptions: const [
+      'The wheels never slip and both have exactly the same radius. A 1 % size difference already makes the robot drift sideways.',
+      'Because of slip and small errors, odometry (adding up these formulas over time) slowly drifts away from the truth.',
+    ],
     keywords: const ['diff drive', 'wheels', 'mobile robot', 'odometry', 'turn', 'icc', 'tank'],
     builder: (_) => const DiffDriveLab(),
     code: const CodeExample(
@@ -440,8 +513,8 @@ final List<Topic> coreTopics = [
     title: 'PID control',
     summary: 'The most used controller in robotics. Tune Kp, Ki and Kd and watch the response change.',
     formulas: const [
-      'e(t) = setpoint − measured',
-      'u(t) = Kp·e + Ki·∫e dt + Kd·de/dt',
+      r'e(t) = \text{setpoint} - \text{measured}',
+      r'u(t) = K_p\, e(t) + K_i \int_0^t e(t^{\prime})\, dt^{\prime} + K_d\, \dfrac{de}{dt}',
     ],
     variables: const [
       Variable('e', 'Error', 'm', 'How far we are from where we want to be.'),
@@ -457,6 +530,10 @@ final List<Topic> coreTopics = [
       'Look at the bottom graph: if u hits the ±20 N limit, the motor is saturated and gains stop mattering.',
     ],
     realWorld: 'Line-following, balancing robots, drone attitude, arm joint position and motor speed control all use PID loops.',
+    assumptions: const [
+      'A simple cart model: a mass with friction proportional to speed.',
+      'The sensor is perfect and the controller runs continuously. Real controllers run at a fixed rate, the sensor is noisy (so the D-term must be filtered) and the motor has a delay.',
+    ],
     keywords: const ['control', 'feedback', 'controller', 'tuning', 'pid', 'loop', 'arduino', 'motor'],
     builder: (_) => const PidLab(),
     code: const CodeExample(
@@ -523,6 +600,7 @@ final List<Topic> topics = _ordered([
   ...coreTopics.where((t) => t.id != 'pid'),
   ...extraPhysicsTopics.skip(1),
   ...electronicsTopics,
+  ...motionTopics,
   ...dynamicsTopics,
   ...coreTopics.where((t) => t.id == 'pid'), // after motors and joints
 ]);

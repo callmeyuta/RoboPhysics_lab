@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 
@@ -31,6 +32,11 @@ class _GearsLabState extends State<GearsLab> with SingleTickerProviderStateMixin
     final ratio = n2.round() / n1.round();
     final pIn = torque * rpm * 2 * math.pi / 60;
     return LabLayout(
+      // Two shafts: the motor side and the output side. The pitch ratio you hear is the gear ratio.
+      sounds: [
+        SoundSpec(SoundKind.motor, (_) => clock.running ? SoundFrame(6 * rpm, 0.7) : SoundFrame.silent),
+        SoundSpec(SoundKind.motor, (_) => clock.running ? SoundFrame(6 * rpm / ratio, 0.7) : SoundFrame.silent),
+      ],
       canvas: CanvasBox(painter: _GearsPainter(n1.round(), n2.round(), rpm, torque, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
@@ -156,6 +162,15 @@ class _TractionLabState extends State<TractionLab> with SingleTickerProviderStat
     final s = TractionState(m, rCm, tau, mu, slope);
     final status = s.slipping ? (s.accel < 0 ? 'Wheels spin, slides back' : 'Wheels spin (slipping)') : (s.accel < 0 ? 'Rolls back' : 'Climbs');
     return LabLayout(
+      // Wheel motors hum with wheel speed; when the tyres lose grip you also hear them squeal.
+      sounds: [
+        SoundSpec(SoundKind.motor, (_) {
+          if (!clock.running) return SoundFrame.silent;
+          final wheelSpeed = s.slipping ? 2.5 : (s.accel * (clock.time % 3.0)).abs();
+          return motorHum(math.max(wheelSpeed, s.tau > 0 ? 0.2 : 0), 3, low: 60, high: 320);
+        }),
+        SoundSpec(SoundKind.whoosh, (_) => clock.running && s.slipping ? const SoundFrame(2600, 0.5) : SoundFrame.silent),
+      ],
       canvas: CanvasBox(painter: _TractionPainter(s, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
@@ -284,6 +299,13 @@ class _MotorCurveLabState extends State<MotorCurveLab> {
     final p = MotorPoint(stall, freeRpm, ratio, load);
     final pct = load / p.outStall * 100;
     return LabLayout(
+      // The motor at its operating point: higher speed = higher pitch. A stalled motor doesn't turn
+      // but still draws its maximum current, so it buzzes low and loud (and gets hot!).
+      sounds: [
+        SoundSpec(SoundKind.motor, (_) => p.stalled
+            ? const SoundFrame(48, 0.9)
+            : motorHum(p.speed * ratio, freeRpm, low: 70, high: 520)),
+      ],
       canvas: CanvasBox(painter: _MotorPainter(p, c)),
       readouts: [
         Readout('Output stall torque', fmt(p.outStall, 2), unit: 'N·m', color: c.accent),
@@ -442,8 +464,11 @@ class _JointPainter extends CustomPainter {
     g.plot(canvas, [for (var a = -90.0; a <= 90; a += 2) Offset(a, j.gravity(a))], strokePaint(c.secondary, 2), dashed: true);
     g.plot(canvas, [for (var a = -90.0; a <= 90; a += 2) Offset(a, j.total(a))], strokePaint(c.accent, 2.6));
     canvas.drawCircle(g.map(theta, j.total(theta)), 6, fillPaint(c.accent));
-    drawText(canvas, '— total   - - gravity only', Offset(g.rect.right - 4, g.rect.top + 4), color: c.textDim, size: 10,
-        anchor: Alignment.topRight);
+    // Legend at the bottom-centre, below the curves' peak and clear of the axis title.
+    drawText(canvas, '— total', Offset(g.rect.center.dx, g.rect.bottom - 30), color: c.accent, size: 10,
+        anchor: Alignment.bottomCenter);
+    drawText(canvas, '- - gravity only', Offset(g.rect.center.dx, g.rect.bottom - 16), color: c.secondary, size: 10,
+        anchor: Alignment.bottomCenter);
   }
 
   @override

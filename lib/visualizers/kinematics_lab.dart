@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 
@@ -32,6 +33,12 @@ class _KinematicsLabState extends State<KinematicsLab> with SingleTickerProvider
     final tTurn = a != 0 ? -u / a : double.nan;
     final turns = tTurn > 0 && tTurn < tEnd;
     return LabLayout(
+      // The car's motor: pitch follows the speed v = u + a·t, so you hear it speed up, slow down and
+      // (if a is negative) go quiet at the moment it stops and turns around.
+      sounds: [
+        SoundSpec(SoundKind.motor,
+            (_) => clock.running ? motorHum(u + a * (clock.time % tEnd), 16, low: 55, high: 300) : SoundFrame.silent),
+      ],
       canvas: CanvasBox(aspectRatio: 16 / 11, painter: _KinematicsPainter(u, a, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [

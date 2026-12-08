@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
+import 'view3d.dart';
 
 final _gravities = <double, String>{9.81: 'Earth', 3.71: 'Mars', 1.62: 'Moon', 24.79: 'Jupiter'};
 
@@ -40,6 +42,7 @@ class ProjectileLab extends StatefulWidget {
 class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProviderStateMixin {
   double v0 = 20, angle = 45, h0 = 0, g = 9.81;
   final pinned = <_Shot>[];
+  bool view3d = false;
   late final SimClock clock = SimClock(this);
 
   @override
@@ -58,12 +61,37 @@ class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProvider
     final c = VizColors.of(context);
     final shot = _Shot(v0, angle, h0, g);
     return LabLayout(
-      canvas: CanvasBox(painter: _ProjectilePainter(shot, List.of(pinned), clock, c)),
+      // Air rushing past the ball: louder and higher-pitched the faster it flies. It is fastest at
+      // launch and landing and slowest at the top of the arc, where only vx is left.
+      sounds: [
+        SoundSpec(SoundKind.whoosh, (_) {
+          if (!clock.running) return SoundFrame.silent;
+          final playback = math.max(1.0, shot.flightTime / 4);
+          final cycle = shot.flightTime + 0.8 * playback;
+          final t = (clock.time * playback) % cycle;
+          if (t >= shot.flightTime) return SoundFrame.silent;
+          final v = math.sqrt(shot.vx * shot.vx + math.pow(shot.vy - g * t, 2));
+          return SoundFrame(250 + 55 * v, (v / 45).clamp(0.08, 1.0));
+        }),
+      ],
+      canvas: view3d
+          ? Orbit3DBox(
+              semanticLabel: 'The flight in 3D. From the side the path is a parabola; from above it is a straight line, '
+                  'because nothing pushes the ball sideways.',
+              painter: (view) => _Projectile3DPainter(shot, clock, view, c),
+            )
+          : CanvasBox(painter: _ProjectilePainter(shot, List.of(pinned), clock, c)),
       toolbar: Wrap(
         spacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           PlaybackBar(clock: clock),
+          FilterChip(
+            avatar: const Icon(Icons.threed_rotation, size: 18),
+            label: const Text('3D view'),
+            selected: view3d,
+            onSelected: (x) => setState(() => view3d = x),
+          ),
           FilledButton.tonalIcon(
             onPressed: pinned.length >= 4 ? null : () => setState(() => pinned.add(shot)),
             icon: const Icon(Icons.push_pin_outlined, size: 18),
@@ -203,6 +231,64 @@ class _ProjectilePainter extends CustomPainter {
       drawText(canvas, 'playback ×${fmt(speed, 1)}', Offset(size.width - 10, 8),
           color: c.textDim, size: 11, anchor: Alignment.topRight, background: c.background);
     }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+/// The same throw in 3D, aimed 30° to the left of the x-axis. From the side: a parabola.
+/// From above: a straight line (gravity only pulls down, so the sideways motion never changes).
+class _Projectile3DPainter extends CustomPainter {
+  _Projectile3DPainter(this.shot, this.clock, this.view, this.c) : super(repaint: clock);
+  final _Shot shot;
+  final SimClock clock;
+  final View3D view;
+  final VizColors c;
+
+  static const heading = 30.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final range = math.max(1.0, shot.range);
+    final hx = math.cos(deg2rad(heading)), hy = math.sin(deg2rad(heading));
+    Vec3 w(Offset p) => Vec3(p.dx * hx, p.dx * hy, p.dy); // (distance, height) → 3D
+    final ext = range * 1.05;
+    final radius = math.max(ext / 2, shot.maxHeight / 2) * 1.15;
+    final pr = Projector(view, size,
+        center: Vec3(ext * hx / 2, ext * hy / 2, shot.maxHeight / 2), radius: radius, zoom: 1.35);
+
+    // Ground grid.
+    final step = niceStep(ext, targetTicks: 6);
+    final gx = (ext * hx / step).ceil() + 1, gy = (ext * hy / step).ceil() + 1;
+    for (var i = -1; i <= gx; i++) {
+      canvas.drawLine(pr.p(Vec3(i * step, -step, 0)), pr.p(Vec3(i * step, gy * step, 0)), strokePaint(c.grid, 1));
+    }
+    for (var j = -1; j <= gy; j++) {
+      canvas.drawLine(pr.p(Vec3(-step, j * step, 0)), pr.p(Vec3(gx * step, j * step, 0)), strokePaint(c.grid, 1));
+    }
+    drawArrow(canvas, pr.p(const Vec3(0, 0, 0)), pr.p(Vec3(step * 1.5, 0, 0)), c.axis, width: 1.2, head: 6);
+    drawArrow(canvas, pr.p(const Vec3(0, 0, 0)), pr.p(Vec3(0, step * 1.5, 0)), c.axis, width: 1.2, head: 6);
+    drawArrow(canvas, pr.p(const Vec3(0, 0, 0)), pr.p(Vec3(0, 0, step * 1.5)), c.axis, width: 1.2, head: 6);
+
+    const n = 120;
+    final path = [for (var i = 0; i <= n; i++) w(shot.at(shot.flightTime * i / n))];
+    final shadow = [for (final v in path) Vec3(v.x, v.y, 0)];
+    canvas.drawPath(pr.polyline(shadow), strokePaint(c.textDim.withValues(alpha: 0.6), 1.5));
+    canvas.drawPath(pr.polyline(path), strokePaint(c.primary, 2.6));
+
+    // The ball, on the same timing as the 2D view.
+    final playback = math.max(1.0, shot.flightTime / 4);
+    final cycle = shot.flightTime + 0.8 * playback;
+    final t = math.min((clock.time * playback) % cycle, shot.flightTime);
+    final ball = w(shot.at(t));
+    final ground = Vec3(ball.x, ball.y, 0);
+    drawDashedLine(canvas, pr.p(ball), pr.p(ground), strokePaint(c.textDim, 1));
+    canvas.drawCircle(pr.p(ground), 4, fillPaint(c.textDim.withValues(alpha: 0.6)));
+    canvas.drawCircle(pr.p(ball), 8, fillPaint(c.secondary));
+
+    drawText(canvas, "grey: the ball's shadow on the ground (always a straight line)", Offset(10, size.height - 8),
+        color: c.textDim, size: 10, anchor: Alignment.bottomLeft, background: c.background);
   }
 
   @override

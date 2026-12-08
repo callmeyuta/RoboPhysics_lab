@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../audio/sound.dart';
 import '../models/topic.dart';
 import '../widgets/code_explainer.dart';
 import '../widgets/controls.dart';
+import '../widgets/tex.dart';
 
 class TopicScreen extends StatelessWidget {
   const TopicScreen({super.key, required this.topic});
@@ -11,37 +13,55 @@ class TopicScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(topic.title)),
+      appBar: AppBar(title: Text(topic.title), actions: [if (soundSupported) const _SoundButton()]),
       body: LayoutBuilder(builder: (context, box) {
+        final labWidget = LabDescription(
+          description: 'Interactive drawing for ${topic.title}. ${topic.summary}',
+          child: Builder(builder: topic.builder),
+        );
+        final tryList = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, t) in topic.tryThis.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  CircleAvatar(radius: 11, child: Text('${i + 1}', style: const TextStyle(fontSize: 11))),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(t)),
+                ]),
+              ),
+          ],
+        );
+
+        // Phones: drawing pinned on top, everything else in tabs (see LabLayout).
+        if (box.maxWidth < 700) {
+          return PhoneTabs(
+            tabs: [
+              PhoneTab('Formulas', Icons.functions, [_Header(topic), _FormulaCard(topic.formulas)]),
+              PhoneTab('Try this', Icons.explore_outlined, [tryList]),
+              PhoneTab('Variables', Icons.list_alt, [_VariableTable(topic.variables)]),
+              if (topic.assumptions.isNotEmpty)
+                PhoneTab('Assumptions', Icons.rule, [_Assumptions(topic.assumptions)]),
+              if (topic.realWorld != null)
+                PhoneTab('Why it matters', Icons.precision_manufacturing_outlined, [Text(topic.realWorld!)]),
+              if (topic.code != null) PhoneTab('Code', Icons.code, [CodeExplainer(code: topic.code!)]),
+            ],
+            child: labWidget,
+          );
+        }
+
         final lab = _Section(
           icon: Icons.science_outlined,
           title: 'Interactive lab',
           subtitle: 'Move the sliders and watch the picture and the numbers change.',
-          child: LabDescription(
-            description: 'Interactive drawing for ${topic.title}. ${topic.summary}',
-            child: Builder(builder: topic.builder),
-          ),
+          child: labWidget,
         );
         final side = <Widget>[
-          _Section(
-            icon: Icons.explore_outlined,
-            title: 'Try this',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (i, t) in topic.tryThis.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      CircleAvatar(radius: 11, child: Text('${i + 1}', style: const TextStyle(fontSize: 11))),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(t)),
-                    ]),
-                  ),
-              ],
-            ),
-          ),
+          _Section(icon: Icons.explore_outlined, title: 'Try this', child: tryList),
           _Section(icon: Icons.functions, title: 'What each variable means', child: _VariableTable(topic.variables)),
+          if (topic.assumptions.isNotEmpty)
+            _Section(icon: Icons.rule, title: 'Assumptions & approximations', child: _Assumptions(topic.assumptions)),
           if (topic.realWorld != null)
             _Section(icon: Icons.precision_manufacturing_outlined, title: 'Why roboticists care', child: Text(topic.realWorld!)),
           if (topic.code != null)
@@ -78,6 +98,26 @@ class TopicScreen extends StatelessWidget {
           ),
         );
       }),
+    );
+  }
+}
+
+/// Turns the lab sound effects on and off (shared by every topic).
+class _SoundButton extends StatelessWidget {
+  const _SoundButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: soundOn,
+      builder: (context, on, _) => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: on
+            ? FilledButton.tonalIcon(
+                onPressed: toggleSound, icon: const Icon(Icons.volume_up), label: const Text('Sound on'))
+            : OutlinedButton.icon(
+                onPressed: toggleSound, icon: const Icon(Icons.volume_off), label: const Text('Sound')),
+      ),
     );
   }
 }
@@ -131,16 +171,44 @@ class _FormulaCard extends StatelessWidget {
           for (final f in formulas)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
-              child: SelectableText(
+              child: TexLine(
                 f,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
+                style: theme.textTheme.titleLarge?.copyWith(color: theme.colorScheme.onPrimaryContainer),
               ),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Where the model stops being true: approximations, idealisations and what was left out.
+class _Assumptions extends StatelessWidget {
+  const _Assumptions(this.items);
+  final List<String> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Every formula is a model. This one assumes:',
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        for (final a in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(Icons.info_outline, size: 18, color: theme.colorScheme.tertiary),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(a)),
+            ]),
+          ),
+      ],
     );
   }
 }
@@ -161,10 +229,15 @@ class _VariableTable extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 64,
-                  child: Text(v.symbol,
-                      style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w800)),
+                  width: 72,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: TexText(symbolToTex(v.symbol),
+                        style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary)),
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text.rich(TextSpan(children: [

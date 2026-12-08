@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/topics.dart';
 import '../models/topic.dart';
+import '../widgets/tex.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -216,10 +217,15 @@ class _TopicCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
-              Text(topic.formulas.first,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w600)),
+              SizedBox(
+                height: 30,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: TexText(topic.formulas.first,
+                      style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary)),
+                ),
+              ),
               const SizedBox(height: 4),
               Expanded(
                 child: Text(topic.summary,
