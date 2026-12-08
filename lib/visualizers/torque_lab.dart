@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// τ = r·F·sin φ: a lever arm (think: a robot joint) with a force at its tip.
 class TorqueLab extends StatefulWidget {
@@ -24,15 +25,15 @@ class _TorqueLabState extends State<TorqueLab> {
     return LabLayout(
       canvas: CanvasBox(painter: _TorquePainter(r, force, phi, c)),
       readouts: [
-        Readout('Torque τ', fmt(tau, 1), unit: 'N·m', color: c.accent),
-        Readout('Useful part F⊥ = F sin φ', fmt(force * s, 1), unit: 'N', color: c.good),
-        Readout('Wasted part F∥ = F cos φ', fmt(force * math.cos(deg2rad(phi)), 1), unit: 'N', color: c.textDim),
-        Readout('Mass this could hold at the tip', fmt(tau / (r * 9.81), 1), unit: 'kg'),
+        Readout(tl('Torque τ'), fmt(tau, 1), unit: 'N·m', color: c.accent),
+        Readout(tl('Useful part F⊥ = F sin φ'), fmt(force * s, 1), unit: 'N', color: c.good),
+        Readout(tl('Wasted part F∥ = F cos φ'), fmt(force * math.cos(deg2rad(phi)), 1), unit: 'N', color: c.textDim),
+        Readout(tl('Mass this could hold at the tip'), fmt(tau / (r * 9.81), 1), unit: 'kg'),
       ],
       controls: [
         ParamSlider(
           symbol: 'r',
-          label: 'Lever arm length (pivot → force)',
+          label: tl('Lever arm length (pivot → force)'),
           value: r,
           min: 0.1,
           max: 1,
@@ -42,7 +43,7 @@ class _TorqueLabState extends State<TorqueLab> {
         ),
         ParamSlider(
           symbol: 'F',
-          label: 'Force',
+          label: tl('Force'),
           value: force,
           min: 0,
           max: 100,
@@ -53,7 +54,7 @@ class _TorqueLabState extends State<TorqueLab> {
         ),
         ParamSlider(
           symbol: 'φ',
-          label: 'Angle between arm and force',
+          label: tl('Angle between arm and force'),
           value: phi,
           min: 0,
           max: 180,
@@ -101,7 +102,7 @@ class _TorquePainter extends CustomPainter {
     canvas.drawCircle(tip, 6, fillPaint(c.text));
     drawText(canvas, 'r = ${fmt(r, 2)} m', Offset((pivot.dx + tip.dx) / 2, pivot.dy + 14),
         color: c.primary, size: 12, weight: FontWeight.w700, anchor: Alignment.topCenter);
-    drawText(canvas, 'pivot / motor', pivot + const Offset(0, 22), color: c.textDim, size: 10, anchor: Alignment.topCenter);
+    drawText(canvas, tl('pivot / motor'), pivot + const Offset(0, 22), color: c.textDim, size: 10, anchor: Alignment.topCenter);
 
     // Force and its components.
     final k = size.height * 0.4 / 100; // px per N
@@ -126,7 +127,7 @@ class _TorquePainter extends CustomPainter {
     drawText(canvas, 'φ = ${fmt(phi, 0)}°', tip + Offset(28 * math.cos(ph / 2), -28 * math.sin(ph / 2) - 4),
         color: c.secondary, size: 11, weight: FontWeight.w700, anchor: Alignment.bottomLeft);
 
-    drawText(canvas, 'Only the perpendicular part of F turns the arm.', const Offset(12, 10), color: c.text, size: 13, weight: FontWeight.w700);
+    drawText(canvas, tl('Only the perpendicular part of F turns the arm.'), const Offset(12, 10), color: c.text, size: 13, weight: FontWeight.w700);
   }
 
   @override

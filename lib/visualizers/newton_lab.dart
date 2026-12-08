@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// F = ma with friction: free-body diagram of a block being pushed.
 class NewtonLab extends StatefulWidget {
@@ -45,15 +46,15 @@ class _NewtonLabState extends State<NewtonLab> with SingleTickerProviderStateMix
       canvas: CanvasBox(painter: _NewtonPainter(force, mass, mu, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Max friction μmg', fmt(fMax, 1), unit: 'N', color: c.danger),
-        Readout('Net force', fmt(net, 1), unit: 'N'),
-        Readout('Acceleration a', fmt(acc, 2), unit: 'm/s²', color: c.accent),
-        Readout('Speed after 4 s', fmt(acc * 4, 1), unit: 'm/s', color: c.primary),
+        Readout(tl('Max friction μmg'), fmt(fMax, 1), unit: 'N', color: c.danger),
+        Readout(tl('Net force'), fmt(net, 1), unit: 'N'),
+        Readout(tl('Acceleration a'), fmt(acc, 2), unit: 'm/s²', color: c.accent),
+        Readout(tl('Speed after 4 s'), fmt(acc * 4, 1), unit: 'm/s', color: c.primary),
       ],
       controls: [
         ParamSlider(
           symbol: 'F',
-          label: 'Applied force',
+          label: tl('Applied force'),
           value: force,
           min: 0,
           max: 200,
@@ -64,7 +65,7 @@ class _NewtonLabState extends State<NewtonLab> with SingleTickerProviderStateMix
         ),
         ParamSlider(
           symbol: 'm',
-          label: 'Mass of the block',
+          label: tl('Mass of the block'),
           value: mass,
           min: 1,
           max: 50,
@@ -73,7 +74,7 @@ class _NewtonLabState extends State<NewtonLab> with SingleTickerProviderStateMix
         ),
         ParamSlider(
           symbol: 'μ',
-          label: 'Friction coefficient',
+          label: tl('Friction coefficient'),
           value: mu,
           min: 0,
           max: 1,
@@ -128,7 +129,7 @@ class _NewtonPainter extends CustomPainter {
     final center = block.center;
     // Weight (down) and normal force (up).
     drawArrow(canvas, center + const Offset(-8, 0), center + Offset(-8, weight * k), c.secondary);
-    drawText(canvas, 'W = mg = ${fmt(weight, 0)} N', center + Offset(-14, weight * k - 6),
+    drawText(canvas, tl('W = mg = {0} N', [fmt(weight, 0)]), center + Offset(-14, weight * k - 6),
         color: c.secondary, size: 11, anchor: Alignment.centerRight, background: c.background);
     drawArrow(canvas, center + const Offset(8, 0), center + Offset(8, -weight * k), c.good);
     drawText(canvas, 'N = ${fmt(weight, 0)} N', center + Offset(14, -weight * k + 4),
@@ -147,10 +148,10 @@ class _NewtonPainter extends CustomPainter {
         color: c.danger, size: 12, weight: FontWeight.w700, anchor: Alignment.topCenter);
 
     final status = moving
-        ? 'Sliding: F > μmg, so a = (F − f) / m = ${fmt(acc, 2)} m/s²'
-        : 'Not moving: friction matches F (F ≤ μmg = ${fmt(fMax, 0)} N)';
+        ? tl('Sliding: F > μmg, so a = (F − f) / m = {0} m/s²', [fmt(acc, 2)])
+        : tl('Not moving: friction matches F (F ≤ μmg = {0} N)', [fmt(fMax, 0)]);
     drawText(canvas, status, const Offset(12, 10), color: moving ? c.text : c.danger, size: 13, weight: FontWeight.w700);
-    drawText(canvas, 't = ${fmt(t, 1)} s    v = ${fmt(acc * t, 2)} m/s    distance = ${fmt(dist, 2)} m',
+    drawText(canvas, tl('t = {0} s    v = {1} m/s    distance = {2} m', [fmt(t, 1), fmt(acc * t, 2), fmt(dist, 2)]),
         const Offset(12, 30), color: c.textDim, size: 12);
   }
 

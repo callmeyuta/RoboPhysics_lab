@@ -1,9 +1,12 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../data/topics.dart';
+import '../l10n/app_language.dart';
+import '../l10n/lessons.dart';
 import '../models/topic.dart';
+import '../widgets/settings_button.dart';
 import '../widgets/tex.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -22,7 +25,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final hPad = math.max(16.0, (width - 1200) / 2);
-    final results = topics.where((t) => t.matches(query) && (level == null || t.level == level)).toList();
+    final lang = context.lang;
+    // Cards show each topic in the reader's language; search finds it in that language or in English.
+    final results = [
+      for (final t in topics)
+        if ((level == null || t.level == level) && (t.matches(query) || localizeTopic(t, lang).matches(query)))
+          localizeTopic(t, lang),
+    ];
 
     return Scaffold(
       body: CustomScrollView(
@@ -43,19 +52,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(children: [
                     Icon(Icons.memory, size: 34, color: theme.colorScheme.primary),
                     const SizedBox(width: 10),
-                    Text('RoboPhysics Lab', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
+                    Expanded(
+                      child: Text('RoboPhysics Lab', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
+                    ),
+                    const SettingsButton(),
                   ]),
                   const SizedBox(height: 6),
                   Text(
-                    'Physics, electronics, robot kinematics and robot dynamics, from junior high to advanced university. '
-                    'Change any variable and see what happens to the answer.',
+                    context.tr('home.tagline'),
                     style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 18),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: SearchBar(
-                      hintText: 'Find a formula or topic, e.g. "wavelength", "capacitor", "gear ratio", "inverse kinematics"',
+                      hintText: context.tr('home.searchHint'),
                       leading: const Icon(Icons.search),
                       elevation: const WidgetStatePropertyAll(0),
                       onChanged: (v) => setState(() => query = v),
@@ -67,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     runSpacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('All levels'),
+                        label: Text(context.tr('home.allLevels')),
                         selected: level == null,
                         onSelected: (_) => setState(() => level = null),
                       ),
@@ -76,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           label: Row(mainAxisSize: MainAxisSize.min, children: [
                             _LevelDots(level: i, size: 6),
                             const SizedBox(width: 8),
-                            Text(levelNames[i - 1]),
+                            Text(context.tr('level.$i')),
                           ]),
                           selected: level == i,
                           onSelected: (sel) => setState(() => level = sel ? i : null),
@@ -94,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: Text(
-                    query.isEmpty ? 'No topics at this level yet.' : 'No topic matches "$query" at this level yet.',
+                    query.isEmpty ? context.tr('home.noTopicsAtLevel') : context.tr('home.noMatch', {'query': query}),
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
@@ -112,8 +123,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(track.title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                        Text(track.subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        Text(context.tr('track.${track.name}.title'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(context.tr('track.${track.name}.subtitle'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                       ]),
                     ),
                   ]),
@@ -129,7 +140,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisSpacing: 12,
                   ),
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) => _TopicCard(topic: list[i], step: topics.indexOf(list[i]) + 1),
+                    (context, i) => _TopicCard(topic: list[i], step: topics.indexWhere((t) => t.id == list[i].id) + 1),
                     childCount: list.length,
                   ),
                 ),
@@ -205,7 +216,7 @@ class _TopicCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Flexible(
-                  child: Text('Step $step · ${levelLabel(topic.level)}',
+                  child: Text('${context.tr('home.step', {'n': step})} · ${context.tr('level.${topic.level}')}',
                       overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium),
                 ),
                 const SizedBox(width: 6),
@@ -237,7 +248,7 @@ class _TopicCard extends StatelessWidget {
                 Row(children: [
                   Icon(Icons.code, size: 14, color: theme.colorScheme.tertiary),
                   const SizedBox(width: 4),
-                  Text('includes ${topic.code!.language} code', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.tertiary)),
+                  Text(context.tr('home.includesCode', {'language': topic.code!.language}), style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.tertiary)),
                 ]),
             ],
           ),

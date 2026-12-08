@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 const _armWorld = Rect.fromLTRB(-4.3, -4.3, 4.3, 4.3);
 
@@ -86,22 +87,22 @@ class _ForwardKinematicsLabState extends State<ForwardKinematicsLab> {
       ],
       canvas: CanvasBox(aspectRatio: 4 / 3, painter: _FkPainter(l1, l2, t1, t2, List.of(trail), c)),
       toolbar: Row(children: [
-        TextButton.icon(onPressed: () => setState(trail.clear), icon: const Icon(Icons.cleaning_services_outlined, size: 18), label: const Text('Clear trail')),
+        TextButton.icon(onPressed: () => setState(trail.clear), icon: const Icon(Icons.cleaning_services_outlined, size: 18), label: Text(tl('Clear trail'))),
       ]),
       readouts: [
-        Readout('End effector x', fmt(p.dx, 2), unit: 'm', color: c.accent),
-        Readout('End effector y', fmt(p.dy, 2), unit: 'm', color: c.accent),
-        Readout('Gripper angle θ₁+θ₂', fmt(t1 + t2, 0), unit: '°'),
-        Readout('Distance from base', fmt(p.distance, 2), unit: 'm'),
+        Readout(tl('End effector x'), fmt(p.dx, 2), unit: 'm', color: c.accent),
+        Readout(tl('End effector y'), fmt(p.dy, 2), unit: 'm', color: c.accent),
+        Readout(tl('Gripper angle θ₁+θ₂'), fmt(t1 + t2, 0), unit: '°'),
+        Readout(tl('Distance from base'), fmt(p.distance, 2), unit: 'm'),
       ],
       controls: [
-        ParamSlider(symbol: 'θ₁', label: 'Shoulder joint angle', value: t1, min: -180, max: 180, unit: '°', decimals: 0,
+        ParamSlider(symbol: 'θ₁', label: tl('Shoulder joint angle'), value: t1, min: -180, max: 180, unit: '°', decimals: 0,
             color: c.primary, onChanged: (v) => _set(() => t1 = v)),
-        ParamSlider(symbol: 'θ₂', label: 'Elbow joint angle (relative to link 1)', value: t2, min: -180, max: 180, unit: '°',
+        ParamSlider(symbol: 'θ₂', label: tl('Elbow joint angle (relative to link 1)'), value: t2, min: -180, max: 180, unit: '°',
             decimals: 0, color: c.secondary, onChanged: (v) => _set(() => t2 = v)),
-        ParamSlider(symbol: 'L₁', label: 'Link 1 length', value: l1, min: 0.5, max: 2, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'L₁', label: tl('Link 1 length'), value: l1, min: 0.5, max: 2, unit: 'm', decimals: 2,
             onChanged: (v) => _set(() => l1 = v, keepTrail: false)),
-        ParamSlider(symbol: 'L₂', label: 'Link 2 length', value: l2, min: 0.5, max: 2, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'L₂', label: tl('Link 2 length'), value: l2, min: 0.5, max: 2, unit: 'm', decimals: 2,
             onChanged: (v) => _set(() => l2 = v, keepTrail: false)),
       ],
     );
@@ -127,7 +128,7 @@ class _FkPainter extends CustomPainter {
     final tip = Offset(l1 * math.cos(a) + l2 * math.cos(a + b), l1 * math.sin(a) + l2 * math.sin(a + b));
     drawText(canvas, '(${fmt(tip.dx, 2)}, ${fmt(tip.dy, 2)})', vp.p(tip) + const Offset(10, -8),
         color: c.accent, size: 12, weight: FontWeight.w800, background: c.background);
-    drawText(canvas, 'green ring = workspace (every point the tip can reach)', const Offset(10, 8),
+    drawText(canvas, tl('green ring = workspace (every point the tip can reach)'), const Offset(10, 8),
         color: c.good, size: 11, background: c.background);
   }
 
@@ -175,8 +176,7 @@ class _InverseKinematicsLabState extends State<InverseKinematicsLab> {
       ],
       canvas: Semantics(
         image: true,
-        label: 'Two-link robot arm reaching for a target point. Use the x and y sliders to move the target; '
-            'the results list the joint angles and whether the target is reachable.',
+        label: tl('Two-link robot arm reaching for a target point. Use the x and y sliders to move the target; the results list the joint angles and whether the target is reachable.'),
         child: ExcludeSemantics(child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: AspectRatio(
@@ -198,11 +198,11 @@ class _InverseKinematicsLabState extends State<InverseKinematicsLab> {
       )),
       ),
       readouts: [
-        Readout('Target', '(${fmt(target.dx, 2)}, ${fmt(target.dy, 2)})', unit: 'm', color: c.accent),
-        Readout('θ₁ (shoulder)', sol == null ? '—' : fmt(rad2deg(sol.$1), 1), unit: '°', color: c.primary),
-        Readout('θ₂ (elbow)', sol == null ? '—' : fmt(rad2deg(sol.$2), 1), unit: '°', color: c.secondary),
-        Readout('D = cos θ₂', fmt(d, 3), color: d.abs() > 1 ? c.danger : null),
-        Readout('Reachable?', sol == null ? 'NO: |D| > 1' : 'yes', color: sol == null ? c.danger : c.good),
+        Readout(tl('Target'), '(${fmt(target.dx, 2)}, ${fmt(target.dy, 2)})', unit: 'm', color: c.accent),
+        Readout(tl('θ₁ (shoulder)'), sol == null ? '—' : fmt(rad2deg(sol.$1), 1), unit: '°', color: c.primary),
+        Readout(tl('θ₂ (elbow)'), sol == null ? '—' : fmt(rad2deg(sol.$2), 1), unit: '°', color: c.secondary),
+        Readout(tl('D = cos θ₂'), fmt(d, 3), color: d.abs() > 1 ? c.danger : null),
+        Readout(tl('Reachable?'), sol == null ? tl('NO: |D| > 1') : tl('yes'), color: sol == null ? c.danger : c.good),
       ],
       controls: [
         Padding(
@@ -210,23 +210,22 @@ class _InverseKinematicsLabState extends State<InverseKinematicsLab> {
           child: Row(children: [
             Icon(Icons.touch_app_outlined, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Tap or drag on the canvas, or use the x and y sliders, to move the target. '
-                'The arm solves its own joint angles.')),
+            Expanded(child: Text(tl('Tap or drag on the canvas, or use the x and y sliders, to move the target. The arm solves its own joint angles.'))),
           ]),
         ),
-        ParamSlider(symbol: 'x', label: 'Target x position', value: target.dx, min: -4, max: 4, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'x', label: tl('Target x position'), value: target.dx, min: -4, max: 4, unit: 'm', decimals: 2,
             color: c.accent, onChanged: (v) => setState(() => target = Offset(v, target.dy))),
-        ParamSlider(symbol: 'y', label: 'Target y position', value: target.dy, min: -4, max: 4, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'y', label: tl('Target y position'), value: target.dy, min: -4, max: 4, unit: 'm', decimals: 2,
             color: c.accent, onChanged: (v) => setState(() => target = Offset(target.dx, v))),
         ChoiceRow<bool>(
-          label: 'Solution branch',
+          label: tl('Solution branch'),
           value: elbowUp,
-          options: const {true: 'Elbow up', false: 'Elbow down'},
+          options: {true: tl('Elbow up'), false: tl('Elbow down')},
           onChanged: (v) => setState(() => elbowUp = v),
         ),
-        ParamSlider(symbol: 'L₁', label: 'Link 1 length', value: l1, min: 0.5, max: 2, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'L₁', label: tl('Link 1 length'), value: l1, min: 0.5, max: 2, unit: 'm', decimals: 2,
             onChanged: (v) => setState(() => l1 = v)),
-        ParamSlider(symbol: 'L₂', label: 'Link 2 length', value: l2, min: 0.5, max: 2, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'L₂', label: tl('Link 2 length'), value: l2, min: 0.5, max: 2, unit: 'm', decimals: 2,
             color: c.secondary, onChanged: (v) => setState(() => l2 = v)),
       ],
     );
@@ -254,12 +253,12 @@ class _IkPainter extends CustomPainter {
       drawTwoLinkArm(canvas, vp, c, l1, l2, a, 0, alpha: 0.45, labels: false);
       final reach = Offset(math.cos(a), math.sin(a)) * (l1 + l2);
       drawDashedLine(canvas, vp.p(reach), vp.p(target), strokePaint(c.danger, 2));
-      drawText(canvas, 'Out of reach: target is outside the green workspace', const Offset(10, 8),
+      drawText(canvas, tl('Out of reach: target is outside the green workspace'), const Offset(10, 8),
           color: c.danger, size: 12, weight: FontWeight.w700, background: c.background);
     } else {
       if (other != null) drawTwoLinkArm(canvas, vp, c, l1, l2, other.$1, other.$2, alpha: 0.18, labels: false);
       drawTwoLinkArm(canvas, vp, c, l1, l2, sol.$1, sol.$2);
-      drawText(canvas, 'faded arm = the other valid solution', const Offset(10, 8),
+      drawText(canvas, tl('faded arm = the other valid solution'), const Offset(10, 8),
           color: c.textDim, size: 11, background: c.background);
     }
 

@@ -6,6 +6,7 @@ import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
 import 'view3d.dart';
+import '../l10n/tr.dart';
 
 /// A planet orbiting a star, in scaled units (GM and distances of order 1).
 /// With [einstein] on, gravity gets the general-relativity correction
@@ -71,10 +72,10 @@ class OrbitRun {
   double get duration => samples.last.$1;
 
   String get kind {
-    if (crashed) return 'falls into the star';
-    if (energy >= 0) return 'escapes (open path)';
-    if ((v0 - vCirc).abs() / vCirc < 0.02) return 'circle';
-    return 'ellipse';
+    if (crashed) return tl('falls into the star');
+    if (energy >= 0) return tl('escapes (open path)');
+    if ((v0 - vCirc).abs() / vCirc < 0.02) return tl('circle');
+    return tl('ellipse');
   }
 
   /// How far the closest-approach point turns per orbit (degrees). Zero for pure Newtonian gravity.
@@ -128,22 +129,22 @@ class _OrbitLabState extends State<OrbitLab> with SingleTickerProviderStateMixin
       canvas: CanvasBox(aspectRatio: 4 / 3, painter: _OrbitPainter(run, clock, c)),
       toolbar: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
         PlaybackBar(clock: clock),
-        OutlinedButton(onPressed: () => _update(() => v0 = run.vCirc), child: const Text('Circular speed')),
-        OutlinedButton(onPressed: () => _update(() => v0 = math.min(2.5, run.vEsc)), child: const Text('Escape speed')),
+        OutlinedButton(onPressed: () => _update(() => v0 = run.vCirc), child: Text(tl('Circular speed'))),
+        OutlinedButton(onPressed: () => _update(() => v0 = math.min(2.5, run.vEsc)), child: Text(tl('Escape speed'))),
       ]),
       readouts: [
-        Readout('Orbit', run.kind, color: run.energy < 0 ? c.good : c.danger),
-        Readout('Circular speed √(GM/r)', fmt(run.vCirc, 2), color: c.primary),
-        Readout('Escape speed √(2GM/r)', fmt(run.vEsc, 2), color: c.danger),
-        Readout('Period (Kepler)', run.period == null ? '—' : fmt(run.period!, 1), unit: run.period == null ? '' : 's',
+        Readout(tl('Orbit'), run.kind, color: run.energy < 0 ? c.good : c.danger),
+        Readout(tl('Circular speed √(GM/r)'), fmt(run.vCirc, 2), color: c.primary),
+        Readout(tl('Escape speed √(2GM/r)'), fmt(run.vEsc, 2), color: c.danger),
+        Readout(tl('Period (Kepler)'), run.period == null ? '—' : fmt(run.period!, 1), unit: run.period == null ? '' : 's',
             color: c.accent),
       ],
       controls: [
-        ParamSlider(symbol: 'v₀', label: 'Sideways launch speed', value: v0, min: 0.1, max: 2.5, decimals: 2,
+        ParamSlider(symbol: 'v₀', label: tl('Sideways launch speed'), value: v0, min: 0.1, max: 2.5, decimals: 2,
             color: c.accent, onChanged: (v) => _update(() => v0 = v)),
-        ParamSlider(symbol: 'r₀', label: 'Starting distance from the star', value: r0, min: 1, max: 4, decimals: 2,
+        ParamSlider(symbol: 'r₀', label: tl('Starting distance from the star'), value: r0, min: 1, max: 4, decimals: 2,
             onChanged: (v) => _update(() => r0 = v)),
-        ParamSlider(symbol: 'GM', label: 'Star mass (× G)', value: gm, min: 0.5, max: 3, decimals: 2,
+        ParamSlider(symbol: 'GM', label: tl('Star mass (× G)'), value: gm, min: 0.5, max: 3, decimals: 2,
             color: c.secondary, onChanged: (v) => _update(() => gm = v)),
       ],
     );
@@ -180,9 +181,9 @@ class _OrbitPainter extends CustomPainter {
     final gLen = math.min(70.0, 40 * run.gm / (r * r));
     drawArrow(canvas, planet, planet + (star - planet) / (star - planet).distance * gLen, c.danger, width: 2);
     canvas.drawCircle(planet, 8, fillPaint(c.primary));
-    drawText(canvas, 'gravity', planet + (star - planet) / (star - planet).distance * (gLen + 12), color: c.danger, size: 10,
+    drawText(canvas, tl('gravity'), planet + (star - planet) / (star - planet).distance * (gLen + 12), color: c.danger, size: 10,
         anchor: Alignment.center);
-    drawText(canvas, 'Seen from above. Space is silent, so this lab has no sound.', Offset(10, size.height - 8),
+    drawText(canvas, tl('Seen from above. Space is silent, so this lab has no sound.'), Offset(10, size.height - 8),
         color: c.textDim, size: 10, anchor: Alignment.bottomLeft);
   }
 
@@ -227,29 +228,28 @@ class _GravityWellLabState extends State<GravityWellLab> with SingleTickerProvid
             (_) => clock.running ? SoundFrame(180 + 260 * run.at(clock.time).$3, 0.35) : SoundFrame.silent),
       ],
       canvas: Orbit3DBox(
-        semanticLabel: 'A planet orbiting a star, drawn on a stretched rubber sheet that dips into a well around the star. '
-            'From above the orbit looks flat; from the side you see how deep the well is.',
+        semanticLabel: tl('A planet orbiting a star, drawn on a stretched rubber sheet that dips into a well around the star. From above the orbit looks flat; from the side you see how deep the well is.'),
         painter: (view) => _WellPainter(run, view, clock, c),
       ),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Orbit', run.kind, color: run.energy < 0 ? c.good : c.danger),
-        Readout('Turn of the orbit per lap', prec == null ? '—' : '${fmt(prec, 1)}°', color: c.accent),
-        Readout('Circular speed', fmt(run.vCirc, 2), color: c.primary),
-        Readout('Escape speed', fmt(run.vEsc, 2), color: c.danger),
+        Readout(tl('Orbit'), run.kind, color: run.energy < 0 ? c.good : c.danger),
+        Readout(tl('Turn of the orbit per lap'), prec == null ? '—' : '${fmt(prec, 1)}°', color: c.accent),
+        Readout(tl('Circular speed'), fmt(run.vCirc, 2), color: c.primary),
+        Readout(tl('Escape speed'), fmt(run.vEsc, 2), color: c.danger),
       ],
       controls: [
         ToggleRow(
-          label: "Einstein's correction (hugely exaggerated)",
-          subtitle: 'Newton: the ellipse stays put. Einstein: the ellipse slowly turns, like Mercury\'s orbit does.',
+          label: tl('Einstein\'s correction (hugely exaggerated)'),
+          subtitle: tl('Newton: the ellipse stays put. Einstein: the ellipse slowly turns, like Mercury\'s orbit does.'),
           value: einstein,
           onChanged: (v) => _update(() => einstein = v),
         ),
-        ParamSlider(symbol: 'v₀', label: 'Sideways launch speed', value: v0, min: 0.2, max: 1.4, decimals: 2,
+        ParamSlider(symbol: 'v₀', label: tl('Sideways launch speed'), value: v0, min: 0.2, max: 1.4, decimals: 2,
             color: c.accent, onChanged: (v) => _update(() => v0 = v)),
-        ParamSlider(symbol: 'r₀', label: 'Starting distance', value: r0, min: 1.2, max: 3.5, decimals: 2,
+        ParamSlider(symbol: 'r₀', label: tl('Starting distance'), value: r0, min: 1.2, max: 3.5, decimals: 2,
             onChanged: (v) => _update(() => r0 = v)),
-        ParamSlider(symbol: 'GM', label: 'Star mass (× G): a deeper well', value: gm, min: 0.5, max: 3, decimals: 2,
+        ParamSlider(symbol: 'GM', label: tl('Star mass (× G): a deeper well'), value: gm, min: 0.5, max: 3, decimals: 2,
             color: c.secondary, onChanged: (v) => _update(() => gm = v)),
       ],
     );
@@ -308,7 +308,7 @@ class _WellPainter extends CustomPainter {
       final rp = run.samples.map((s) => s.$2.distance).reduce(math.min);
       canvas.drawCircle(pr.p(onSheet(Offset(rp * math.cos(a), rp * math.sin(a)))), 3.5, fillPaint(c.danger));
     }
-    drawText(canvas, 'red dots: closest approach each lap', Offset(10, size.height - 8), color: c.danger, size: 10,
+    drawText(canvas, tl('red dots: closest approach each lap'), Offset(10, size.height - 8), color: c.danger, size: 10,
         anchor: Alignment.bottomLeft);
   }
 

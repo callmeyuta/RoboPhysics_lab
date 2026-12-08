@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// p_A = R(θ)·p_B + t: a point fixed in a moving frame B, seen from world frame A.
 class TransformLab extends StatefulWidget {
@@ -34,8 +35,8 @@ class _TransformLabState extends State<TransformLab> {
     return LabLayout(
       canvas: CanvasBox(painter: _TransformPainter(theta, tx, ty, pB, pA, c)),
       readouts: [
-        Readout('P in frame B (fixed)', '(${fmt(pB.dx, 1)}, ${fmt(pB.dy, 1)})', unit: 'm', color: c.secondary),
-        Readout('P in world frame A', '(${fmt(pA.dx, 2)}, ${fmt(pA.dy, 2)})', unit: 'm', color: c.accent),
+        Readout(tl('P in frame B (fixed)'), '(${fmt(pB.dx, 1)}, ${fmt(pB.dy, 1)})', unit: 'm', color: c.secondary),
+        Readout(tl('P in world frame A'), '(${fmt(pA.dx, 2)}, ${fmt(pA.dy, 2)})', unit: 'm', color: c.accent),
       ],
       controls: [
         Container(
@@ -57,7 +58,7 @@ class _TransformLabState extends State<TransformLab> {
         ),
         ParamSlider(
           symbol: 'θ',
-          label: 'Rotation of frame B',
+          label: tl('Rotation of frame B'),
           value: theta,
           min: -180,
           max: 180,
@@ -68,7 +69,7 @@ class _TransformLabState extends State<TransformLab> {
         ),
         ParamSlider(
           symbol: 'tₓ',
-          label: 'Translation x',
+          label: tl('Translation x'),
           value: tx,
           min: -3,
           max: 3,
@@ -78,7 +79,7 @@ class _TransformLabState extends State<TransformLab> {
         ),
         ParamSlider(
           symbol: 'tᵧ',
-          label: 'Translation y',
+          label: tl('Translation y'),
           value: ty,
           min: -3,
           max: 3,

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import '../l10n/tr.dart';
 
 /// Colours used by every visualizer canvas. Adapts to light / dark mode.
 class VizColors {
@@ -188,30 +189,30 @@ class Graph {
 
 /// Draws the metre grid of a [WorldView] across the whole canvas.
 void drawWorldGrid(Canvas canvas, Size size, WorldView vp, VizColors c, {String unit = 'm'}) {
-  final tl = vp.toWorld(Offset.zero);
+  final topL = vp.toWorld(Offset.zero);
   final br = vp.toWorld(Offset(size.width, size.height));
-  final step = niceStep(math.max(br.dx - tl.dx, tl.dy - br.dy), targetTicks: 12);
+  final step = niceStep(math.max(br.dx - topL.dx, topL.dy - br.dy), targetTicks: 12);
   final dec = decimalsFor(step);
   final thin = Paint()..color = c.grid..strokeWidth = 1;
   final axis = Paint()..color = c.gridStrong..strokeWidth = 1.6;
   final axisPx = vp.toPx(0, 0);
   final labelY = axisPx.dy.clamp(2.0, size.height - 16);
   final labelX = axisPx.dx.clamp(2.0, size.width - 34);
-  for (var i = (tl.dx / step).ceil(); i <= (br.dx / step).floor(); i++) {
+  for (var i = (topL.dx / step).ceil(); i <= (br.dx / step).floor(); i++) {
     final px = vp.toPx(i * step, 0).dx;
     canvas.drawLine(Offset(px, 0), Offset(px, size.height), i == 0 ? axis : thin);
     if (i != 0) {
       drawText(canvas, (i * step).toStringAsFixed(dec), Offset(px + 2, labelY + 2), color: c.textDim, size: 10);
     }
   }
-  for (var j = (br.dy / step).ceil(); j <= (tl.dy / step).floor(); j++) {
+  for (var j = (br.dy / step).ceil(); j <= (topL.dy / step).floor(); j++) {
     final py = vp.toPx(0, j * step).dy;
     canvas.drawLine(Offset(0, py), Offset(size.width, py), j == 0 ? axis : thin);
     if (j != 0) {
       drawText(canvas, (j * step).toStringAsFixed(dec), Offset(labelX + 3, py - 13), color: c.textDim, size: 10);
     }
   }
-  drawText(canvas, 'grid = ${step.toStringAsFixed(dec)} $unit', Offset(size.width - 8, size.height - 6),
+  drawText(canvas, tl('grid = {0} {1}', [step.toStringAsFixed(dec), unit]), Offset(size.width - 8, size.height - 6),
       color: c.textDim, size: 10, anchor: Alignment.bottomRight, background: c.background);
 }
 

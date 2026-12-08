@@ -6,6 +6,7 @@ import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'arm_labs.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 // ─────────────────────────── Shared: motion profiles ───────────────────────────
 
@@ -158,8 +159,7 @@ class _ArmTrajectoryLabState extends State<ArmTrajectoryLab> with SingleTickerPr
       ],
       canvas: Semantics(
         image: true,
-        label: 'A two-link robot arm moving its gripper from point A to point B and back. '
-            'The right-hand graphs show the joint angles and the gripper speed during the move.',
+        label: tl('A two-link robot arm moving its gripper from point A to point B and back. The right-hand graphs show the joint angles and the gripper speed during the move.'),
         child: ExcludeSemantics(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -189,14 +189,14 @@ class _ArmTrajectoryLabState extends State<ArmTrajectoryLab> with SingleTickerPr
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
         if (!move.valid)
-          Readout('Problem', 'A or B is out of reach', color: c.danger)
+          Readout(tl('Problem'), tl('A or B is out of reach'), color: c.danger)
         else if (move.leavesReach)
-          Readout('Problem', 'straight line leaves the reach', color: c.danger)
+          Readout(tl('Problem'), tl('straight line leaves the reach'), color: c.danger)
         else ...[
-          Readout('Gripper path length', fmt(move.pathLength, 2), unit: 'm', color: c.accent),
-          Readout('Straight-line distance', fmt((b - a).distance, 2), unit: 'm'),
-          Readout('Peak gripper speed', fmt(move.peakTipSpeed, 2), unit: 'm/s', color: c.primary),
-          Readout('Peak joint speed', fmt(rad2deg(move.peakJointSpeed), 0), unit: '°/s', color: c.secondary),
+          Readout(tl('Gripper path length'), fmt(move.pathLength, 2), unit: 'm', color: c.accent),
+          Readout(tl('Straight-line distance'), fmt((b - a).distance, 2), unit: 'm'),
+          Readout(tl('Peak gripper speed'), fmt(move.peakTipSpeed, 2), unit: 'm/s', color: c.primary),
+          Readout(tl('Peak joint speed'), fmt(rad2deg(move.peakJointSpeed), 0), unit: '°/s', color: c.secondary),
         ],
       ],
       controls: [
@@ -205,36 +205,36 @@ class _ArmTrajectoryLabState extends State<ArmTrajectoryLab> with SingleTickerPr
           child: Row(children: [
             Icon(Icons.touch_app_outlined, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Tap the arm view to place a point, or use the sliders.')),
+            Expanded(child: Text(tl('Tap the arm view to place a point, or use the sliders.'))),
           ]),
         ),
         ChoiceRow<bool>(
-          label: 'A tap places',
+          label: tl('A tap places'),
           value: tapSetsB,
-          options: const {false: 'Start A', true: 'Goal B'},
+          options: {false: tl('Start A'), true: tl('Goal B')},
           onChanged: (v) => setState(() => tapSetsB = v),
         ),
         ChoiceRow<ArmPath>(
-          label: 'How the arm moves',
+          label: tl('How the arm moves'),
           value: path,
-          options: const {ArmPath.joint: 'Joint space', ArmPath.straight: 'Straight line'},
+          options: {ArmPath.joint: tl('Joint space'), ArmPath.straight: tl('Straight line')},
           onChanged: (v) => _update(() => path = v),
         ),
         ChoiceRow<MotionProfile>(
-          label: 'Speed profile',
+          label: tl('Speed profile'),
           value: profile,
-          options: const {MotionProfile.linear: 'Constant speed', MotionProfile.smooth: 'Smooth start & stop'},
+          options: {MotionProfile.linear: tl('Constant speed'), MotionProfile.smooth: tl('Smooth start & stop')},
           onChanged: (v) => _update(() => profile = v),
         ),
-        ParamSlider(symbol: 'T', label: 'Move duration', value: duration, min: 0.5, max: 5, unit: 's', decimals: 1,
+        ParamSlider(symbol: 'T', label: tl('Move duration'), value: duration, min: 0.5, max: 5, unit: 's', decimals: 1,
             onChanged: (v) => _update(() => duration = v)),
-        ParamSlider(symbol: 'x_B', label: 'Goal B, x', value: b.dx, min: -3.5, max: 3.5, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'x_B', label: tl('Goal B, x'), value: b.dx, min: -3.5, max: 3.5, unit: 'm', decimals: 2,
             color: c.good, onChanged: (v) => _update(() => b = Offset(v, b.dy))),
-        ParamSlider(symbol: 'y_B', label: 'Goal B, y', value: b.dy, min: -3.5, max: 3.5, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'y_B', label: tl('Goal B, y'), value: b.dy, min: -3.5, max: 3.5, unit: 'm', decimals: 2,
             color: c.good, onChanged: (v) => _update(() => b = Offset(b.dx, v))),
-        ParamSlider(symbol: 'x_A', label: 'Start A, x', value: a.dx, min: -3.5, max: 3.5, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'x_A', label: tl('Start A, x'), value: a.dx, min: -3.5, max: 3.5, unit: 'm', decimals: 2,
             color: c.accent, onChanged: (v) => _update(() => a = Offset(v, a.dy))),
-        ParamSlider(symbol: 'y_A', label: 'Start A, y', value: a.dy, min: -3.5, max: 3.5, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'y_A', label: tl('Start A, y'), value: a.dy, min: -3.5, max: 3.5, unit: 'm', decimals: 2,
             color: c.accent, onChanged: (v) => _update(() => a = Offset(a.dx, v))),
       ],
     );
@@ -288,10 +288,10 @@ class _ArmMovePainter extends CustomPainter {
       drawText(canvas, label, px + const Offset(12, -12), color: col, size: 14, weight: FontWeight.w900, anchor: Alignment.center);
     }
     if (!move.valid || move.leavesReach) {
-      drawText(canvas, !move.valid ? 'A or B is out of reach' : 'The straight line leaves the reachable area!',
+      drawText(canvas, !move.valid ? tl('A or B is out of reach') : tl('The straight line leaves the reachable area!'),
           Offset(armSize.width / 2, 14), color: c.danger, size: 12, weight: FontWeight.w800, anchor: Alignment.topCenter);
     }
-    drawText(canvas, forward ? 'moving A → B' : 'moving B → A', Offset(10, size.height - 10),
+    drawText(canvas, forward ? tl('moving A → B') : tl('moving B → A'), Offset(10, size.height - 10),
         color: c.textDim, size: 11, anchor: Alignment.bottomLeft);
 
     // ---- Graphs: joint angles and gripper speed during the A → B move ----
@@ -301,7 +301,7 @@ class _ArmMovePainter extends CustomPainter {
     final qs = [for (final s in move.samples) ...[rad2deg(s.$2), rad2deg(s.$3)]];
     final angles = Graph(Rect.fromLTWH(gx, 18, gw, half - 22), xMin: 0, xMax: move.duration,
         yMin: qs.reduce(math.min) - 10, yMax: qs.reduce(math.max) + 10);
-    angles.drawFrame(canvas, c, yLabel: 'joint angle (°)');
+    angles.drawFrame(canvas, c, yLabel: tl('joint angle (°)'));
     angles.plot(canvas, [for (final s in move.samples) Offset(s.$1, rad2deg(s.$2))], strokePaint(c.primary, 2.2));
     angles.plot(canvas, [for (final s in move.samples) Offset(s.$1, rad2deg(s.$3))], strokePaint(c.secondary, 2.2));
     drawText(canvas, 'θ₁', angles.rect.topRight + const Offset(-44, 6), color: c.primary, size: 12, weight: FontWeight.w800);
@@ -314,7 +314,7 @@ class _ArmMovePainter extends CustomPainter {
     }
     final vMax = math.max(0.1, speeds.map((e) => e.dy).reduce(math.max)) * 1.15;
     final sp = Graph(Rect.fromLTWH(gx, 18 + half + 14, gw, half - 22), xMin: 0, xMax: move.duration, yMin: 0, yMax: vMax);
-    sp.drawFrame(canvas, c, xLabel: 't (s)', yLabel: 'gripper speed (m/s)');
+    sp.drawFrame(canvas, c, xLabel: 't (s)', yLabel: tl('gripper speed (m/s)'));
     sp.plot(canvas, speeds, strokePaint(c.accent, 2.2));
 
     // Time marker on both graphs.
@@ -447,8 +447,7 @@ class _GoToGoalLabState extends State<GoToGoalLab> with SingleTickerProviderStat
       ],
       canvas: Semantics(
         image: true,
-        label: 'Top view of a two-wheeled robot driving from start A to goal B. '
-            'The graph shows the left and right wheel speeds during the drive.',
+        label: tl('Top view of a two-wheeled robot driving from start A to goal B. The graph shows the left and right wheel speeds during the drive.'),
         child: ExcludeSemantics(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
@@ -475,11 +474,11 @@ class _GoToGoalLabState extends State<GoToGoalLab> with SingleTickerProviderStat
       ),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Time to goal', run.reached ? fmt(run.time, 1) : 'not reached', unit: run.reached ? 's' : '',
+        Readout(tl('Time to goal'), run.reached ? fmt(run.time, 1) : tl('not reached'), unit: run.reached ? 's' : '',
             color: run.reached ? c.good : c.danger),
-        Readout('Distance driven', fmt(run.pathLength, 2), unit: 'm', color: c.accent),
-        Readout('Straight-line distance', fmt((goal - start).distance, 2), unit: 'm'),
-        Readout('Fastest wheel', fmt(maxWheel, 2), unit: 'm/s', color: c.primary),
+        Readout(tl('Distance driven'), fmt(run.pathLength, 2), unit: 'm', color: c.accent),
+        Readout(tl('Straight-line distance'), fmt((goal - start).distance, 2), unit: 'm'),
+        Readout(tl('Fastest wheel'), fmt(maxWheel, 2), unit: 'm/s', color: c.primary),
       ],
       controls: [
         Padding(
@@ -487,22 +486,22 @@ class _GoToGoalLabState extends State<GoToGoalLab> with SingleTickerProviderStat
           child: Row(children: [
             Icon(Icons.touch_app_outlined, color: Theme.of(context).colorScheme.primary),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Tap the arena to move the goal B, or use the sliders.')),
+            Expanded(child: Text(tl('Tap the arena to move the goal B, or use the sliders.'))),
           ]),
         ),
         ChoiceRow<DriveStrategy>(
-          label: 'Strategy',
+          label: tl('Strategy'),
           value: strategy,
-          options: const {DriveStrategy.turnThenDrive: 'Turn, then drive', DriveStrategy.smooth: 'Steer while driving'},
+          options: {DriveStrategy.turnThenDrive: tl('Turn, then drive'), DriveStrategy.smooth: tl('Steer while driving')},
           onChanged: (v) => _update(() => strategy = v),
         ),
-        ParamSlider(symbol: 'θ_A', label: 'Starting heading', value: heading, min: -180, max: 180, unit: '°', decimals: 0,
+        ParamSlider(symbol: 'θ_A', label: tl('Starting heading'), value: heading, min: -180, max: 180, unit: '°', decimals: 0,
             color: c.accent, onChanged: (v) => _update(() => heading = v)),
-        ParamSlider(symbol: 'k_α', label: 'Steering gain (how hard it turns towards the goal)', value: kAlpha, min: 0.5, max: 8,
+        ParamSlider(symbol: 'k_α', label: tl('Steering gain (how hard it turns towards the goal)'), value: kAlpha, min: 0.5, max: 8,
             decimals: 1, onChanged: (v) => _update(() => kAlpha = v)),
-        ParamSlider(symbol: 'x_B', label: 'Goal B, x', value: goal.dx, min: 0.1, max: 3.9, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'x_B', label: tl('Goal B, x'), value: goal.dx, min: 0.1, max: 3.9, unit: 'm', decimals: 2,
             color: c.good, onChanged: (v) => _update(() => goal = Offset(v, goal.dy))),
-        ParamSlider(symbol: 'y_B', label: 'Goal B, y', value: goal.dy, min: 0.1, max: 2.9, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'y_B', label: tl('Goal B, y'), value: goal.dy, min: 0.1, max: 2.9, unit: 'm', decimals: 2,
             color: c.good, onChanged: (v) => _update(() => goal = Offset(goal.dx, v))),
       ],
     );
@@ -568,7 +567,7 @@ class _DrivePainter extends CustomPainter {
     // ---- Wheel speed graph ----
     final g = Graph(Rect.fromLTWH(54, arenaSize.height + 14, size.width - 70, size.height - arenaSize.height - 34),
         xMin: 0, xMax: math.max(run.time, 0.5), yMin: -driveVMax * 1.1, yMax: driveVMax * 1.1);
-    g.drawFrame(canvas, c, xLabel: 't (s)', yLabel: 'wheel speed (m/s)');
+    g.drawFrame(canvas, c, xLabel: 't (s)', yLabel: tl('wheel speed (m/s)'));
     g.plot(canvas, [for (final s in run.samples) Offset(s.t, s.vl)], strokePaint(c.secondary, 2));
     g.plot(canvas, [for (final s in run.samples) Offset(s.t, s.vr)], strokePaint(c.danger, 2));
     drawText(canvas, 'v_L', g.rect.topRight + const Offset(-56, 2), color: c.secondary, size: 11, weight: FontWeight.w800);

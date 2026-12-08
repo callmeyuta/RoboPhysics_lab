@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_language.dart';
+
 import '../visualizers/common.dart';
 import '../audio/sound.dart';
 import 'tex.dart';
@@ -158,7 +160,7 @@ class CanvasBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = semanticLabel ?? LabDescription.of(context) ?? 'Interactive drawing.';
+    final label = semanticLabel ?? LabDescription.of(context) ?? context.tr('drawing.fallback');
     return Semantics(
       image: true,
       label: '$label The numbers next to the sliders and in the results describe what the drawing shows.',
@@ -205,12 +207,12 @@ class PlaybackBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton.filledTonal(
-            tooltip: clock.running ? 'Pause' : 'Play',
+            tooltip: clock.running ? context.tr('pause') : context.tr('play'),
             onPressed: clock.toggle,
             icon: Icon(clock.running ? Icons.pause_rounded : Icons.play_arrow_rounded),
           ),
           const SizedBox(width: 4),
-          IconButton(tooltip: 'Restart', onPressed: clock.reset, icon: const Icon(Icons.replay_rounded)),
+          IconButton(tooltip: context.tr('restart'), onPressed: clock.reset, icon: const Icon(Icons.replay_rounded)),
         ],
       ),
     );
@@ -309,7 +311,7 @@ class LabLayout extends StatelessWidget {
     final theme = Theme.of(context);
     final height = MediaQuery.sizeOf(context).height;
     final tabs = [
-      PhoneTab('Controls', Icons.tune, [...controls]),
+      PhoneTab(context.tr('tab.controls'), Icons.tune, [...controls]),
       ...phone.tabs,
     ];
     return DefaultTabController(

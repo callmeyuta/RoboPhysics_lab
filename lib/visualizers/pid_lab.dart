@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 class PidRun {
   PidRun(this.x, this.u, this.overshoot, this.settle, this.finalError);
@@ -64,30 +65,30 @@ class _PidLabState extends State<PidLab> {
     return LabLayout(
       canvas: CanvasBox(aspectRatio: 16 / 11, painter: _PidPainter(run, load, c)),
       readouts: [
-        Readout('Overshoot', fmt(run.overshoot, 1), unit: '%', color: run.overshoot > 20 ? c.danger : c.good),
-        Readout('Settling time (±2%)', run.settle == null ? 'not settled' : fmt(run.settle!, 2), unit: run.settle == null ? '' : 's',
+        Readout(tl('Overshoot'), fmt(run.overshoot, 1), unit: '%', color: run.overshoot > 20 ? c.danger : c.good),
+        Readout(tl('Settling time (±2%)'), run.settle == null ? tl('not settled') : fmt(run.settle!, 2), unit: run.settle == null ? '' : 's',
             color: run.settle == null ? c.danger : null),
-        Readout('Error at t = 10 s', fmt(run.finalError, 3), unit: 'm', color: run.finalError.abs() > 0.02 ? c.danger : c.good),
+        Readout(tl('Error at t = 10 s'), fmt(run.finalError, 3), unit: 'm', color: run.finalError.abs() > 0.02 ? c.danger : c.good),
       ],
       controls: [
-        ParamSlider(symbol: 'Kp', label: 'Proportional gain: push harder when far away', value: kp, min: 0, max: 30,
+        ParamSlider(symbol: 'Kp', label: tl('Proportional gain: push harder when far away'), value: kp, min: 0, max: 30,
             decimals: 1, color: c.primary, onChanged: (v) => setState(() => kp = v)),
-        ParamSlider(symbol: 'Ki', label: 'Integral gain: fix leftover error over time', value: ki, min: 0, max: 15,
+        ParamSlider(symbol: 'Ki', label: tl('Integral gain: fix leftover error over time'), value: ki, min: 0, max: 15,
             decimals: 1, color: c.good, onChanged: (v) => setState(() => ki = v)),
-        ParamSlider(symbol: 'Kd', label: 'Derivative gain: brake when approaching fast', value: kd, min: 0, max: 6,
+        ParamSlider(symbol: 'Kd', label: tl('Derivative gain: brake when approaching fast'), value: kd, min: 0, max: 6,
             decimals: 2, color: c.secondary, onChanged: (v) => setState(() => kd = v)),
         ToggleRow(
-          label: 'Apply a constant load at t = 5 s',
-          subtitle: 'Like a robot arm suddenly picking up a weight. Watch what Ki does.',
+          label: tl('Apply a constant load at t = 5 s'),
+          subtitle: tl('Like a robot arm suddenly picking up a weight. Watch what Ki does.'),
           value: load,
           onChanged: (v) => setState(() => load = v),
         ),
         Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final p in const [
-            ('P only', 6.0, 0.0, 0.0),
+          for (final p in [
+            (tl('P only'), 6.0, 0.0, 0.0),
             ('PD', 6.0, 0.0, 1.5),
-            ('PID (tuned)', 12.0, 6.0, 3.0),
-            ('Too aggressive', 30.0, 10.0, 0.2),
+            (tl('PID (tuned)'), 12.0, 6.0, 3.0),
+            (tl('Too aggressive'), 30.0, 10.0, 0.2),
           ])
             ActionChip(label: Text(p.$1), onPressed: () => setState(() {
                   kp = p.$2;
@@ -121,8 +122,8 @@ class _PidPainter extends CustomPainter {
         canvas.drawRect(Rect.fromLTRB(l, g.rect.top, g.rect.right, g.rect.bottom), fillPaint(c.danger.withValues(alpha: 0.07)));
       }
     }
-    top.drawFrame(canvas, c, xLabel: 't (s)', yLabel: 'position (m)');
-    bottom.drawFrame(canvas, c, xLabel: 't (s)', yLabel: 'motor command u (N)');
+    top.drawFrame(canvas, c, xLabel: 't (s)', yLabel: tl('position (m)'));
+    bottom.drawFrame(canvas, c, xLabel: 't (s)', yLabel: tl('motor command u (N)'));
 
     // ±2% band and setpoint.
     final band = Rect.fromPoints(top.map(0, 1.02), top.map(10, 0.98));
@@ -133,14 +134,14 @@ class _PidPainter extends CustomPainter {
     bottom.plot(canvas, const [Offset(0, 20), Offset(10, 20)], strokePaint(c.danger.withValues(alpha: 0.5), 1), dashed: true);
     bottom.plot(canvas, const [Offset(0, -20), Offset(10, -20)], strokePaint(c.danger.withValues(alpha: 0.5), 1), dashed: true);
 
-    drawText(canvas, 'setpoint = 1 m', top.map(0.1, 1) + const Offset(4, -4), color: c.good, size: 11,
+    drawText(canvas, tl('setpoint = 1 m'), top.map(0.1, 1) + const Offset(4, -4), color: c.good, size: 11,
         weight: FontWeight.w700, anchor: Alignment.bottomLeft);
     if (load) {
-      drawText(canvas, 'load applied →', top.map(5, top.yMax) + const Offset(4, 18), color: c.danger, size: 11);
+      drawText(canvas, tl('load applied →'), top.map(5, top.yMax) + const Offset(4, 18), color: c.danger, size: 11);
     }
-    drawText(canvas, 'motor limit ±20 N', bottom.map(10, 20) + const Offset(-4, -2), color: c.danger, size: 10,
+    drawText(canvas, tl('motor limit ±20 N'), bottom.map(10, 20) + const Offset(-4, -2), color: c.danger, size: 10,
         anchor: Alignment.bottomRight);
-    drawText(canvas, 'Cart position response', const Offset(12, 6), color: c.text, size: 13, weight: FontWeight.w700);
+    drawText(canvas, tl('Cart position response'), const Offset(12, 6), color: c.text, size: 13, weight: FontWeight.w700);
   }
 
   @override

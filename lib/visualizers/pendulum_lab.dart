@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// Arithmetic–geometric mean, used for the exact pendulum period.
 double _agm(double a, double b) {
@@ -93,27 +94,27 @@ class _PendulumLabState extends State<PendulumLab> with SingleTickerProviderStat
       canvas: CanvasBox(painter: _PendulumPainter(exact, mass, showApprox, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Formula T = 2π√(L/g)', fmt(approx, 3), unit: 's', color: c.secondary),
-        Readout('True period', fmt(exact.period, 3), unit: 's', color: c.primary),
-        Readout('Formula is off by', '${fmt(error, error < 1 ? 2 : 1)} %', color: error > 2 ? c.danger : c.good),
-        Readout('Effect of mass on T', 'none', color: c.good),
+        Readout(tl('Formula T = 2π√(L/g)'), fmt(approx, 3), unit: 's', color: c.secondary),
+        Readout(tl('True period'), fmt(exact.period, 3), unit: 's', color: c.primary),
+        Readout(tl('Formula is off by'), '${fmt(error, error < 1 ? 2 : 1)} %', color: error > 2 ? c.danger : c.good),
+        Readout(tl('Effect of mass on T'), tl('none'), color: c.good),
       ],
       controls: [
-        ParamSlider(symbol: 'L', label: 'String length', value: length, min: 0.2, max: 3, unit: 'm', decimals: 2,
+        ParamSlider(symbol: 'L', label: tl('String length'), value: length, min: 0.2, max: 3, unit: 'm', decimals: 2,
             onChanged: (v) => _update(() => length = v)),
-        ParamSlider(symbol: 'θ₀', label: 'Release angle (try a big one!)', value: theta0, min: 3, max: 170, unit: '°',
+        ParamSlider(symbol: 'θ₀', label: tl('Release angle (try a big one!)'), value: theta0, min: 3, max: 170, unit: '°',
             decimals: 0, color: c.accent, onChanged: (v) => _update(() => theta0 = v)),
-        ParamSlider(symbol: 'm', label: 'Bob mass (try it: T does not change!)', value: mass, min: 0.1, max: 5, unit: 'kg',
+        ParamSlider(symbol: 'm', label: tl('Bob mass (try it: T does not change!)'), value: mass, min: 0.1, max: 5, unit: 'kg',
             color: c.secondary, onChanged: (v) => setState(() => mass = v)),
         ChoiceRow<double>(
-          label: 'Gravity g',
+          label: tl('Gravity g'),
           value: g,
-          options: {9.81: 'Earth', 3.71: 'Mars', 1.62: 'Moon', 24.79: 'Jupiter'},
+          options: {9.81: tl('Earth'), 3.71: tl('Mars'), 1.62: tl('Moon'), 24.79: tl('Jupiter')},
           onChanged: (v) => _update(() => g = v),
         ),
         ToggleRow(
-          label: 'Show the small-angle formula as a ghost',
-          subtitle: 'The faint bob follows θ₀·cos(√(g/L)·t). At small angles it matches; at large angles it runs ahead.',
+          label: tl('Show the small-angle formula as a ghost'),
+          subtitle: tl('The faint bob follows θ₀·cos(√(g/L)·t). At small angles it matches; at large angles it runs ahead.'),
           value: showApprox,
           onChanged: (v) => setState(() => showApprox = v),
         ),
@@ -187,10 +188,10 @@ class _PendulumPainter extends CustomPainter {
     graph.plot(canvas, [for (var i = 0; i <= 200; i++) Offset(t - window + window * i / 200, rad2deg(p.thetaAt(t - window + window * i / 200)))],
         strokePaint(c.primary, 2.2));
     canvas.drawCircle(graph.map(t, rad2deg(th)), 4, fillPaint(c.primary));
-    drawText(canvas, '— real swing', Offset(rect.left, rect.top - 22), color: c.primary, size: 11, weight: FontWeight.w700,
+    drawText(canvas, tl('— real swing'), Offset(rect.left, rect.top - 22), color: c.primary, size: 11, weight: FontWeight.w700,
         anchor: Alignment.bottomLeft);
     if (showApprox) {
-      drawText(canvas, '- - small-angle formula', Offset(rect.left, rect.top - 6), color: c.secondary, size: 11,
+      drawText(canvas, tl('- - small-angle formula'), Offset(rect.left, rect.top - 6), color: c.secondary, size: 11,
           weight: FontWeight.w700, anchor: Alignment.bottomLeft);
     }
   }

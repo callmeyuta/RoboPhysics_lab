@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// m·x'' + c·x' + k·x = 0: a mass on a spring with a damper.
 class SpringLab extends StatefulWidget {
@@ -44,10 +45,10 @@ class _SpringLabState extends State<SpringLab> with SingleTickerProviderStateMix
     final wn = math.sqrt(k / m);
     final zeta = damping / (2 * math.sqrt(k * m));
     final regime = zeta == 0
-        ? 'No damping'
+        ? tl('No damping')
         : zeta < 0.97
-            ? 'Under-damped'
-            : (zeta <= 1.03 ? 'Critically damped' : 'Over-damped');
+            ? tl('Under-damped')
+            : (zeta <= 1.03 ? tl('Critically damped') : tl('Over-damped'));
     final regimeColor = zeta < 0.97 ? c.accent : (zeta <= 1.03 ? c.good : c.secondary);
     final pts = _simulate();
     return LabLayout(
@@ -65,15 +66,15 @@ class _SpringLabState extends State<SpringLab> with SingleTickerProviderStateMix
       canvas: CanvasBox(aspectRatio: 16 / 11, painter: _SpringPainter(pts, m, damping, zeta, wn, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Natural freq. ωₙ = √(k/m)', fmt(wn, 2), unit: 'rad/s', color: c.primary),
-        Readout('Damping ratio ζ', fmt(zeta, 2), color: regimeColor),
-        Readout('Behaviour', regime, color: regimeColor),
-        Readout('Settles in ≈ 4/(ζωₙ)', zeta > 0 ? fmt(4 / (zeta * wn), 1) : '∞', unit: zeta > 0 ? 's' : ''),
+        Readout(tl('Natural freq. ωₙ = √(k/m)'), fmt(wn, 2), unit: 'rad/s', color: c.primary),
+        Readout(tl('Damping ratio ζ'), fmt(zeta, 2), color: regimeColor),
+        Readout(tl('Behaviour'), regime, color: regimeColor),
+        Readout(tl('Settles in ≈ 4/(ζωₙ)'), zeta > 0 ? fmt(4 / (zeta * wn), 1) : '∞', unit: zeta > 0 ? 's' : ''),
       ],
       controls: [
         ParamSlider(
           symbol: 'm',
-          label: 'Mass',
+          label: tl('Mass'),
           value: m,
           min: 0.2,
           max: 5,
@@ -83,7 +84,7 @@ class _SpringLabState extends State<SpringLab> with SingleTickerProviderStateMix
         ),
         ParamSlider(
           symbol: 'k',
-          label: 'Spring stiffness',
+          label: tl('Spring stiffness'),
           value: k,
           min: 2,
           max: 100,
@@ -94,7 +95,7 @@ class _SpringLabState extends State<SpringLab> with SingleTickerProviderStateMix
         ),
         ParamSlider(
           symbol: 'c',
-          label: 'Damping coefficient',
+          label: tl('Damping coefficient'),
           value: damping,
           min: 0,
           max: 30,
@@ -189,7 +190,7 @@ class _SpringPainter extends CustomPainter {
       graph.plot(canvas, env, strokePaint(c.accent.withValues(alpha: 0.7), 1.2), dashed: true);
       graph.plot(canvas, [for (final p in env) Offset(p.dx, -p.dy)], strokePaint(c.accent.withValues(alpha: 0.7), 1.2),
           dashed: true);
-      drawText(canvas, 'envelope e^(−ζωₙt)', graph.map(tEnd * 0.55, math.exp(-zeta * wn * tEnd * 0.55)) + const Offset(0, -4),
+      drawText(canvas, tl('envelope e^(−ζωₙt)'), graph.map(tEnd * 0.55, math.exp(-zeta * wn * tEnd * 0.55)) + const Offset(0, -4),
           color: c.accent, size: 10, anchor: Alignment.bottomLeft);
     }
     graph.plot(canvas, pts, strokePaint(c.primary, 2.4));

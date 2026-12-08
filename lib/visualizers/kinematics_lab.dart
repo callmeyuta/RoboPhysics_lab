@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// s = ut + ½at², v = u + at: a car on a track plus s–t and v–t graphs.
 class KinematicsLab extends StatefulWidget {
@@ -42,14 +43,14 @@ class _KinematicsLabState extends State<KinematicsLab> with SingleTickerProvider
       canvas: CanvasBox(aspectRatio: 16 / 11, painter: _KinematicsPainter(u, a, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Velocity at t = 8 s', fmt(vEnd, 1), unit: 'm/s', color: c.primary),
-        Readout('Displacement at t = 8 s', fmt(sEnd, 1), unit: 'm', color: c.secondary),
-        Readout('Stops & turns around at', turns ? fmt(tTurn, 1) : 'never', unit: turns ? 's' : ''),
+        Readout(tl('Velocity at t = 8 s'), fmt(vEnd, 1), unit: 'm/s', color: c.primary),
+        Readout(tl('Displacement at t = 8 s'), fmt(sEnd, 1), unit: 'm', color: c.secondary),
+        Readout(tl('Stops & turns around at'), turns ? fmt(tTurn, 1) : tl('never'), unit: turns ? 's' : ''),
       ],
       controls: [
         ParamSlider(
           symbol: 'u',
-          label: 'Initial velocity',
+          label: tl('Initial velocity'),
           value: u,
           min: -10,
           max: 15,
@@ -58,7 +59,7 @@ class _KinematicsLabState extends State<KinematicsLab> with SingleTickerProvider
         ),
         ParamSlider(
           symbol: 'a',
-          label: 'Acceleration',
+          label: tl('Acceleration'),
           value: a,
           min: -5,
           max: 5,
@@ -120,9 +121,9 @@ class _KinematicsPainter extends CustomPainter {
     drawArrow(canvas, Offset(carX, trackY - 44), Offset(carX + a * 10, trackY - 44), c.accent, width: 2);
     drawText(canvas, 't = ${fmt(t, 1)} s    s = ${fmt(s(t), 1)} m    v = ${fmt(v(t), 1)} m/s', const Offset(12, 8),
         color: c.text, size: 13, weight: FontWeight.w700);
-    drawText(canvas, '→ acceleration', Offset(size.width - 12, 8),
+    drawText(canvas, tl('→ acceleration'), Offset(size.width - 12, 8),
         color: c.accent, size: 11, weight: FontWeight.w700, anchor: Alignment.topRight);
-    drawText(canvas, '→ velocity', Offset(size.width - 12, 24),
+    drawText(canvas, tl('→ velocity'), Offset(size.width - 12, 24),
         color: c.primary, size: 11, weight: FontWeight.w700, anchor: Alignment.topRight);
 
     // ---- Graphs ----
@@ -152,7 +153,7 @@ class _KinematicsPainter extends CustomPainter {
       ..lineTo(end.dx, end.dy)
       ..close();
     canvas.drawPath(area, fillPaint(c.secondary.withValues(alpha: 0.22)));
-    drawText(canvas, 'shaded area = displacement', Offset(vGraph.rect.right - 4, vGraph.rect.top + 4),
+    drawText(canvas, tl('shaded area = displacement'), Offset(vGraph.rect.right - 4, vGraph.rect.top + 4),
         color: c.secondary, size: 10, anchor: Alignment.topRight);
 
     final sPts = [for (var i = 0; i <= 100; i++) Offset(tEnd * i / 100, s(tEnd * i / 100))];

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../audio/sound.dart';
 import '../widgets/controls.dart';
 import 'common.dart';
+import '../l10n/tr.dart';
 
 /// v = (v_R + v_L)/2, ω = (v_R − v_L)/b: a two-wheeled robot seen from above.
 class DiffDriveLab extends StatefulWidget {
@@ -37,10 +38,10 @@ class _DiffDriveLabState extends State<DiffDriveLab> with SingleTickerProviderSt
     final straight = w.abs() < 1e-3;
     final spin = v.abs() < 1e-3 && !straight;
     final motion = straight
-        ? (v.abs() < 1e-3 ? 'Standing still' : (v > 0 ? 'Straight ahead' : 'Straight backwards'))
+        ? (v.abs() < 1e-3 ? tl('Standing still') : (v > 0 ? tl('Straight ahead') : tl('Straight backwards')))
         : spin
-            ? 'Spinning in place'
-            : (w > 0 ? 'Arc, turning left' : 'Arc, turning right');
+            ? tl('Spinning in place')
+            : (w > 0 ? tl('Arc, turning left') : tl('Arc, turning right'));
     return LabLayout(
       // Two wheel motors: the faster wheel sounds higher, so turning is something you can hear.
       sounds: [
@@ -50,26 +51,26 @@ class _DiffDriveLabState extends State<DiffDriveLab> with SingleTickerProviderSt
       canvas: CanvasBox(aspectRatio: 4 / 3, painter: _DiffDrivePainter(vl, vr, b, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout('Forward speed v', fmt(v, 2), unit: 'm/s', color: c.primary),
-        Readout('Turn rate ω', fmt(w, 2), unit: 'rad/s', color: c.accent),
-        Readout('Turn rate in °/s', fmt(rad2deg(w), 0), unit: '°/s'),
-        Readout('Turn radius R = v/ω', straight ? '∞' : fmt(v / w, 2), unit: straight ? '' : 'm'),
-        Readout('Motion', motion, color: c.good),
+        Readout(tl('Forward speed v'), fmt(v, 2), unit: 'm/s', color: c.primary),
+        Readout(tl('Turn rate ω'), fmt(w, 2), unit: 'rad/s', color: c.accent),
+        Readout(tl('Turn rate in °/s'), fmt(rad2deg(w), 0), unit: '°/s'),
+        Readout(tl('Turn radius R = v/ω'), straight ? '∞' : fmt(v / w, 2), unit: straight ? '' : 'm'),
+        Readout(tl('Motion'), motion, color: c.good),
       ],
       controls: [
-        ParamSlider(symbol: 'v_L', label: 'Left wheel speed', value: vl, min: -1, max: 1, unit: 'm/s', decimals: 2,
+        ParamSlider(symbol: 'v_L', label: tl('Left wheel speed'), value: vl, min: -1, max: 1, unit: 'm/s', decimals: 2,
             color: c.secondary, onChanged: (x) => _update(() => vl = x)),
-        ParamSlider(symbol: 'v_R', label: 'Right wheel speed', value: vr, min: -1, max: 1, unit: 'm/s', decimals: 2,
+        ParamSlider(symbol: 'v_R', label: tl('Right wheel speed'), value: vr, min: -1, max: 1, unit: 'm/s', decimals: 2,
             color: c.danger, onChanged: (x) => _update(() => vr = x)),
-        ParamSlider(symbol: 'b', label: 'Wheel base (distance between wheels)', value: b, min: 0.1, max: 0.6, unit: 'm',
+        ParamSlider(symbol: 'b', label: tl('Wheel base (distance between wheels)'), value: b, min: 0.1, max: 0.6, unit: 'm',
             decimals: 2, onChanged: (x) => _update(() => b = x)),
         Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final preset in const [
-            ('Straight', 0.5, 0.5),
-            ('Gentle left', 0.35, 0.5),
-            ('Sharp right', 0.6, 0.1),
-            ('Spin in place', -0.4, 0.4),
-            ('Pivot on left wheel', 0.0, 0.4),
+          for (final preset in [
+            (tl('Straight'), 0.5, 0.5),
+            (tl('Gentle left'), 0.35, 0.5),
+            (tl('Sharp right'), 0.6, 0.1),
+            (tl('Spin in place'), -0.4, 0.4),
+            (tl('Pivot on left wheel'), 0.0, 0.4),
           ])
             ActionChip(label: Text(preset.$1), onPressed: () => _update(() {
                   vl = preset.$2;
@@ -119,7 +120,7 @@ class _DiffDrivePainter extends CustomPainter {
     }
     drawDashedPath(canvas, path, strokePaint(c.primary.withValues(alpha: 0.6), 2));
     canvas.drawCircle(vp.toPx(0, 0), 4, fillPaint(c.textDim));
-    drawText(canvas, 'start', vp.toPx(0, 0) + const Offset(6, 4), color: c.textDim, size: 10);
+    drawText(canvas, tl('start'), vp.toPx(0, 0) + const Offset(6, 4), color: c.textDim, size: 10);
 
     final t = clock.time % duration;
     final (pos, heading) = pose(t);
@@ -132,7 +133,7 @@ class _DiffDrivePainter extends CustomPainter {
       if (r.abs() < half * 3) {
         drawDashedLine(canvas, px, vp.p(icc), strokePaint(c.accent.withValues(alpha: 0.7), 1.2));
         canvas.drawCircle(vp.p(icc), 5, fillPaint(c.accent));
-        drawText(canvas, 'ICC (turn centre)', vp.p(icc) + const Offset(8, 4), color: c.accent, size: 11, weight: FontWeight.w700);
+        drawText(canvas, tl('ICC (turn centre)'), vp.p(icc) + const Offset(8, 4), color: c.accent, size: 11, weight: FontWeight.w700);
       }
     }
 
@@ -157,10 +158,10 @@ class _DiffDrivePainter extends CustomPainter {
     drawArrow(canvas, right + Offset(0, wheelH), right + Offset(vr * k, wheelH), c.danger, width: 2.5, head: 8);
     canvas.restore();
 
-    drawText(canvas, 't = ${fmt(t, 1)} s   heading = ${fmt(rad2deg(heading - h0), 0)}°', const Offset(10, 8),
+    drawText(canvas, tl('t = {0} s   heading = {1}°', [fmt(t, 1), fmt(rad2deg(heading - h0), 0)]), const Offset(10, 8),
         color: c.text, size: 12, weight: FontWeight.w700, background: c.background);
-    drawText(canvas, '■ left wheel', Offset(size.width - 10, 8), color: c.secondary, size: 11, anchor: Alignment.topRight);
-    drawText(canvas, '■ right wheel', Offset(size.width - 10, 24), color: c.danger, size: 11, anchor: Alignment.topRight);
+    drawText(canvas, tl('■ left wheel'), Offset(size.width - 10, 8), color: c.secondary, size: 11, anchor: Alignment.topRight);
+    drawText(canvas, tl('■ right wheel'), Offset(size.width - 10, 24), color: c.danger, size: 11, anchor: Alignment.topRight);
   }
 
   @override
