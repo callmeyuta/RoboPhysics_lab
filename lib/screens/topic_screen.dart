@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../audio/sound.dart';
 import '../l10n/app_language.dart';
 import '../l10n/lessons.dart';
 import '../models/topic.dart';
 import '../widgets/code_explainer.dart';
 import '../widgets/controls.dart';
-import '../widgets/language_picker.dart';
+import '../widgets/settings_button.dart';
 import '../widgets/tex.dart';
 
 class TopicScreen extends StatelessWidget {
@@ -22,7 +21,7 @@ class TopicScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(topic.title),
-        actions: [if (soundSupported) const _SoundButton(), const LanguageButton(), const SizedBox(width: 4)],
+        actions: const [SettingsButton(), SizedBox(width: 4)],
       ),
       body: LayoutBuilder(builder: (context, box) {
         final labWidget = LabDescription(
@@ -109,26 +108,6 @@ class TopicScreen extends StatelessWidget {
           ),
         );
       }),
-    );
-  }
-}
-
-/// Turns the lab sound effects on and off (shared by every topic).
-class _SoundButton extends StatelessWidget {
-  const _SoundButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: soundOn,
-      builder: (context, on, _) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: on
-            ? FilledButton.tonalIcon(
-                onPressed: toggleSound, icon: const Icon(Icons.volume_up), label: Text(context.tr('sound.on')))
-            : OutlinedButton.icon(
-                onPressed: toggleSound, icon: const Icon(Icons.volume_off), label: Text(context.tr('sound.off'))),
-      ),
     );
   }
 }

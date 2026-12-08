@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:robo_physics_lab/l10n/app_language.dart';
 import 'package:robo_physics_lab/l10n/ui_strings.dart';
-import 'package:robo_physics_lab/widgets/language_picker.dart';
+import 'package:robo_physics_lab/widgets/settings_button.dart';
 
 void main() {
   test('every UI string exists in all six languages, with the same placeholders', () {
@@ -35,20 +35,28 @@ void main() {
     expect(AppLanguage.values.map((l) => l.code), ['id', 'en', 'zh', 'ja', 'ms', 'ko']);
   });
 
-  testWidgets('choosing a language in the menu updates the text on screen', (tester) async {
+  testWidgets('the settings menu has sound and language, and a language choice updates the text', (tester) async {
     final controller = LanguageController(AppLanguage.en);
     await tester.pumpWidget(LanguageScope(
       controller: controller,
       child: MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
-            appBar: AppBar(actions: const [LanguageButton()]),
+            appBar: AppBar(actions: const [SettingsButton()]),
             body: Text(context.tr('topic.tryThis')),
           ),
         ),
       ),
     ));
     expect(find.text('Try this'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    expect(find.text('Sound'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.byType(RadioMenuButton<AppLanguage>), findsNWidgets(AppLanguage.values.length));
+    await tester.tapAt(const Offset(5, 400)); // close the menu
+    await tester.pumpAndSettle();
 
     for (final (lang, expected) in [
       (AppLanguage.id, 'Coba ini'),
@@ -57,9 +65,9 @@ void main() {
       (AppLanguage.ms, 'Cuba ini'),
       (AppLanguage.ko, '해 보세요'),
     ]) {
-      await tester.tap(find.byIcon(Icons.translate));
+      await tester.tap(find.byIcon(Icons.settings));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(CheckedPopupMenuItem<AppLanguage>, lang.nativeName));
+      await tester.tap(find.widgetWithText(RadioMenuButton<AppLanguage>, lang.nativeName));
       await tester.pumpAndSettle();
       expect(controller.value, lang);
       expect(find.text(expected), findsOneWidget);

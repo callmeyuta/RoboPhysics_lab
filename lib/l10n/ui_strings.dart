@@ -189,8 +189,24 @@ const Map<String, Map<AppLanguage, String>> uiStrings = {
   'tab.code': {_id: 'Kode', _en: 'Code', _zh: '代码', _ja: 'コード', _ms: 'Kod', _ko: '코드'},
 
   // Sound and playback.
-  'sound.on': {_id: 'Suara aktif', _en: 'Sound on', _zh: '声音已开', _ja: 'サウンド オン', _ms: 'Bunyi hidup', _ko: '소리 켜짐'},
-  'sound.off': {_id: 'Suara', _en: 'Sound', _zh: '声音', _ja: 'サウンド', _ms: 'Bunyi', _ko: '소리'},
+  'settings': {_id: 'Pengaturan', _en: 'Settings', _zh: '设置', _ja: '設定', _ms: 'Tetapan', _ko: '설정'},
+  'sound': {_id: 'Suara', _en: 'Sound', _zh: '声音', _ja: 'サウンド', _ms: 'Bunyi', _ko: '소리'},
+  'sound.labEffects': {
+    _id: 'Efek suara lab',
+    _en: 'Lab sound effects',
+    _zh: '实验音效',
+    _ja: '実験の効果音',
+    _ms: 'Kesan bunyi makmal',
+    _ko: '실험 효과음',
+  },
+  'sound.unsupported': {
+    _id: 'Suara tidak tersedia di perangkat ini',
+    _en: "Sound isn't available on this device",
+    _zh: '此设备不支持声音',
+    _ja: 'この端末ではサウンドを使えません',
+    _ms: 'Bunyi tidak tersedia pada peranti ini',
+    _ko: '이 기기에서는 소리를 쓸 수 없습니다',
+  },
   'play': {_id: 'Putar', _en: 'Play', _zh: '播放', _ja: '再生', _ms: 'Main', _ko: '재생'},
   'pause': {_id: 'Jeda', _en: 'Pause', _zh: '暂停', _ja: '一時停止', _ms: 'Jeda', _ko: '일시 정지'},
   'restart': {_id: 'Mulai ulang', _en: 'Restart', _zh: '重新开始', _ja: '最初から', _ms: 'Mula semula', _ko: '다시 시작'},

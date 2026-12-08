@@ -6,7 +6,7 @@ import '../data/topics.dart';
 import '../l10n/app_language.dart';
 import '../l10n/lessons.dart';
 import '../models/topic.dart';
-import '../widgets/language_picker.dart';
+import '../widgets/settings_button.dart';
 import '../widgets/tex.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -55,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Expanded(
                       child: Text('RoboPhysics Lab', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
                     ),
-                    const LanguageButton(),
+                    const SettingsButton(),
                   ]),
                   const SizedBox(height: 6),
                   Text(
