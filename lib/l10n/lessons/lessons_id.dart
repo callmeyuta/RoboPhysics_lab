@@ -417,7 +417,7 @@ const Map<String, LessonText> lessonsId = {
     ),
   ),
   'transistor': LessonText(
-    title: 'Transistor sebagai sakelar',
+    title: 'BJT (Transistor Sambungan Bipolar)',
     summary: 'Arus basis yang kecil mengendalikan arus kolektor yang besar. Begitulah pin Arduino bisa menggerakkan motor atau lampu.',
     tryThis: [
       'Turunkan V_in di bawah 0,7 V. Tidak ada arus basis: cutoff, lampu mati.',
@@ -455,7 +455,7 @@ const Map<String, LessonText> lessonsId = {
     ),
   ),
   'pwm': LessonText(
-    title: 'PWM: mengatur kecepatan motor',
+    title: 'PWM: Untuk Konverter Digital ke Analog',
     summary: 'Menyalakan dan mematikan penuh dengan sangat cepat membuat pin digital bertindak seperti tegangan yang bisa diatur.',
     tryThis: [
       'Geser duty cycle dan lihat garis rata-rata dan kecepatan motor mengikutinya.',

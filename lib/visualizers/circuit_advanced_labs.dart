@@ -193,7 +193,7 @@ class _TransistorLabState extends State<TransistorLab> with SingleTickerProvider
         Readout(tl('Base current I_B'), fmtAmps(s.ib), color: c.secondary),
         Readout(tl('Collector current I_C'), fmtAmps(s.ic), color: c.accent),
         Readout('V_CE', fmt(s.vce, 2), unit: 'V'),
-        Readout(tl('Heat in transistor'), fmt(s.power, 2), unit: 'W', color: s.power > 0.6 ? c.danger : c.good),
+        Readout(tl('Power inside transistor'), fmt(s.power, 2), unit: 'W', color: s.power > 0.6 ? c.danger : c.good),
       ],
       controls: [
         ParamSlider(symbol: 'V_in', label: tl('Input voltage (e.g. an Arduino pin)'), value: vin, min: 0, max: 5, unit: 'V',

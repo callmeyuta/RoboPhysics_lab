@@ -413,13 +413,13 @@ final List<Topic> electronicsTopics = [
     track: Track.electronics,
     level: 3,
     icon: Icons.memory,
-    title: 'Transistor as a switch',
+    title: 'BJT (Bipolar Junction Transistor)',
     summary: 'A tiny base current controls a big collector current. This is how an Arduino pin can drive a motor or a lamp.',
     formulas: const [
       r'I_B = \dfrac{V_{\text{in}} - 0.7\ \text{V}}{R_B}',
       r'I_C = \beta\, I_B \quad \text{(active region)}',
       r'I_{C,\max} = \dfrac{V_{CC} - 0.2\ \text{V}}{R_L} \quad \text{(saturation)}',
-      r'P = V_{CE}\, I_C \quad \text{(heat)}',
+      r'P = V_{CE}\, I_C \quad \text{(power inside the transistor)}',
     ],
     variables: const [
       Variable('I_B', 'Base current', 'A', 'The small control current from the microcontroller.'),
@@ -438,7 +438,7 @@ final List<Topic> electronicsTopics = [
       'A simplified switch model: V_BE ≈ 0.7 V and V_CE(sat) ≈ 0.2 V are fixed, and β is constant.',
       'Real β varies two- to three-fold between transistors of the same type, and with temperature and current. That is why designers choose R_B to drive the transistor well into saturation.',
     ],
-    keywords: const ['transistor', 'npn', 'bjt', 'switch', 'beta', 'hfe', 'saturation', 'motor driver', 'amplifier'],
+    keywords: const ['transistor', 'npn', 'bjt', 'bipolar junction transistor', 'switch', 'beta', 'hfe', 'saturation', 'motor driver', 'amplifier'],
     builder: (_) => const TransistorLab(),
     code: const CodeExample(
       title: 'Switch a motor with an NPN transistor',
@@ -473,7 +473,7 @@ final List<Topic> electronicsTopics = [
     track: Track.electronics,
     level: 3,
     icon: Icons.graphic_eq,
-    title: 'PWM: controlling motor speed',
+    title: 'PWM: For Digital to Analog Converter',
     summary: 'Switching fully on and off very fast lets a digital pin act like a variable voltage.',
     formulas: const [
       r'D = \dfrac{t_{\text{on}}}{T}',
@@ -497,7 +497,7 @@ final List<Topic> electronicsTopics = [
       'The averaging only works when f is much faster than the load can react (a motor\'s inertia, or your eye for an LED).',
       'Switching is instant and perfect. Real transistors take a little time to switch and warm up while doing it.',
     ],
-    keywords: const ['pwm', 'duty cycle', 'analogwrite', 'motor speed', 'dimming', 'frequency', 'servo'],
+    keywords: const ['pwm', 'dac', 'digital to analog', 'duty cycle', 'analogwrite', 'motor speed', 'dimming', 'frequency', 'servo'],
     builder: (_) => const PwmLab(),
     code: const CodeExample(
       title: 'Potentiometer → motor speed',

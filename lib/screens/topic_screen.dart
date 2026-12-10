@@ -78,23 +78,18 @@ class TopicScreen extends StatelessWidget {
             _Section(icon: Icons.code, title: context.tr('topic.code'), child: CodeExplainer(code: topic.code!)),
         ];
 
-        if (box.maxWidth >= 1050) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 3,
-                child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 10, 32), children: [
-                  _Header(topic),
-                  _FormulaCard(topic.formulas),
-                  lab,
-                ]),
-              ),
-              Expanded(
-                flex: 2,
-                child: ListView(padding: const EdgeInsets.fromLTRB(10, 12, 20, 32), children: side),
-              ),
-            ],
+        // Wide screens: drawing and results on the left; formulas, sliders and lesson text on the right (see LabLayout).
+        if (box.maxWidth >= 980) {
+          return WideLabPage(
+            before: [_Header(topic), _FormulaCard(topic.formulas)],
+            after: side,
+            controlsCard: (controls) => _Section(
+              icon: Icons.tune,
+              title: context.tr('tab.controls'),
+              subtitle: context.tr('topic.labHint'),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: controls),
+            ),
+            child: labWidget,
           );
         }
         return Align(

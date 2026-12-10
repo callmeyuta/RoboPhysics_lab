@@ -417,7 +417,7 @@ const Map<String, LessonText> lessonsZh = {
     ),
   ),
   'transistor': LessonText(
-    title: '晶体管作为开关',
+    title: 'BJT（双极结型晶体管）',
     summary: '很小的基极电流控制很大的集电极电流。Arduino 引脚就是这样驱动电机或灯的。',
     tryThis: [
       '把 V_in 降到 0.7 V 以下。没有基极电流:截止,灯灭。',
@@ -455,7 +455,7 @@ const Map<String, LessonText> lessonsZh = {
     ),
   ),
   'pwm': LessonText(
-    title: 'PWM:控制电机转速',
+    title: 'PWM：用于数模转换',
     summary: '极快地完全开关,让数字引脚像可调电压一样工作。',
     tryThis: [
       '拖动占空比,看平均值线和电机转速跟着变化。',
