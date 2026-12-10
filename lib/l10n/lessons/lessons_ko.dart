@@ -417,7 +417,7 @@ const Map<String, LessonText> lessonsKo = {
     ),
   ),
   'transistor': LessonText(
-    title: '스위치로 쓰는 트랜지스터',
+    title: 'BJT (바이폴라 접합 트랜지스터)',
     summary: '작은 베이스 전류가 큰 컬렉터 전류를 제어합니다. 아두이노 핀이 모터나 램프를 구동할 수 있는 원리입니다.',
     tryThis: [
       'V_in을 0.7 V 아래로 낮추세요. 베이스 전류가 흐르지 않아 차단, 램프가 꺼집니다.',
@@ -455,7 +455,7 @@ const Map<String, LessonText> lessonsKo = {
     ),
   ),
   'pwm': LessonText(
-    title: 'PWM: 모터 속도 제어',
+    title: 'PWM: 디지털-아날로그 변환용',
     summary: '완전히 켜고 끄기를 아주 빠르게 반복하면 디지털 핀이 전압을 조절하는 것처럼 동작합니다.',
     tryThis: [
       '듀티 사이클을 밀어 보고, 평균선과 모터 속도가 따라오는 것을 보세요.',

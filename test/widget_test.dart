@@ -11,6 +11,8 @@ import 'package:robo_physics_lab/visualizers/arm_dynamics_lab.dart';
 import 'package:robo_physics_lab/visualizers/arm_labs.dart';
 import 'package:robo_physics_lab/visualizers/basics_labs.dart';
 import 'package:robo_physics_lab/visualizers/circuit_advanced_labs.dart';
+import 'package:robo_physics_lab/visualizers/circuit_basics_labs.dart';
+import 'package:robo_physics_lab/widgets/controls.dart';
 import 'package:robo_physics_lab/visualizers/dynamics_labs.dart';
 import 'package:robo_physics_lab/visualizers/gravity_labs.dart';
 import 'package:robo_physics_lab/visualizers/common.dart';
@@ -62,6 +64,55 @@ void main() {
       });
     }
   }
+
+  testWidgets('wide screens: drawing on the left; formulas and sliders on the right; values can be typed', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final ohm = topics.firstWhere((t) => t.id == 'ohm');
+    await tester.pumpWidget(MaterialApp(home: TopicScreen(topic: ohm)));
+    await tester.pump();
+
+    final slider = find.byType(Slider).first;
+    final canvas = find.byType(CanvasBox);
+    expect(tester.getTopRight(canvas).dx, lessThan(800)); // drawing in the left column
+    expect(tester.getTopLeft(canvas).dy, lessThan(120)); // starting at the top
+    expect(tester.getTopLeft(slider).dx, greaterThan(tester.getTopRight(canvas).dx)); // sliders on the right
+    expect(tester.getTopLeft(find.text('KEY FORMULAS')).dx, greaterThan(tester.getTopRight(canvas).dx));
+    expect(tester.getBottomLeft(slider).dy, lessThan(900)); // visible without scrolling
+
+    final field = find.descendant(of: find.byType(ParamSlider).first, matching: find.byType(TextField));
+    await tester.enterText(field, '9,5'); // a decimal comma works too
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(tester.widget<Slider>(slider).value, 9.5);
+
+    await tester.enterText(field, '50'); // beyond the slider: kept at its maximum
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(tester.widget<Slider>(slider).value, 12);
+    expect(find.descendant(of: field, matching: find.text('12.0')), findsOneWidget);
+  });
+
+  testWidgets('switches flip when tapped in the drawing', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final t = topics.firstWhere((t) => t.id == 'switch-logic');
+    await tester.pumpWidget(MaterialApp(home: TopicScreen(topic: t)));
+    await tester.pump();
+
+    bool chip(int i) => tester.widget<FilterChip>(find.byType(FilterChip).at(i)).selected;
+    expect((chip(0), chip(1)), (true, false));
+    final canvas = find.byType(CanvasBox);
+    final zones = switchZones(tester.getSize(canvas), false);
+    await tester.tapAt(tester.getTopLeft(canvas) + zones.$2.center);
+    await tester.pump();
+    expect((chip(0), chip(1)), (true, true));
+    await tester.tapAt(tester.getTopLeft(canvas) + zones.$1.center);
+    await tester.pump();
+    expect((chip(0), chip(1)), (false, true));
+  });
 
   testWidgets('labs are described to screen readers', (tester) async {
     tester.view.physicalSize = const Size(1400, 1000);

@@ -417,7 +417,7 @@ const Map<String, LessonText> lessonsJa = {
     ),
   ),
   'transistor': LessonText(
-    title: 'スイッチとしてのトランジスタ',
+    title: 'BJT（バイポーラ接合トランジスタ）',
     summary: '小さなベース電流が大きなコレクタ電流を制御します。Arduino のピンがモーターやランプを動かせるのはこのためです。',
     tryThis: [
       'V_in を 0.7 V 未満に下げよう。ベース電流が流れず遮断、ランプは消えます。',
@@ -455,7 +455,7 @@ const Map<String, LessonText> lessonsJa = {
     ),
   ),
   'pwm': LessonText(
-    title: 'PWM:モーターの速さを制御する',
+    title: 'PWM：デジタル－アナログ変換のために',
     summary: '完全なオンとオフをとても速く切り替えると、デジタルピンが可変電圧のようにふるまいます。',
     tryThis: [
       'デューティ比をスライドさせ、平均の線とモーターの速さがついてくるのを見よう。',

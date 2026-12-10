@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
@@ -54,13 +56,19 @@ class ParamSlider extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(child: Text(label, style: theme.textTheme.bodyMedium, overflow: TextOverflow.ellipsis)),
-              Text(
-                '${fmt(value, decimals)} $unit',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+              // Type an exact value instead of sliding to it.
+              _ValueField(
+                value: value,
+                min: min,
+                max: max,
+                decimals: decimals,
+                label: '$label, $symbol',
+                onChanged: onChanged,
               ),
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(unit, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              ],
             ],
           ),
           SliderTheme(
@@ -84,6 +92,103 @@ class ParamSlider extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The number at the end of a [ParamSlider]: shows the value, and takes a typed one.
+/// A typed value is applied on Enter or when the box loses focus, kept inside the slider's range.
+class _ValueField extends StatefulWidget {
+  const _ValueField({
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.decimals,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final double value, min, max;
+  final int decimals;
+  final String label;
+  final ValueChanged<double> onChanged;
+
+  @override
+  State<_ValueField> createState() => _ValueFieldState();
+}
+
+class _ValueFieldState extends State<_ValueField> {
+  late final TextEditingController _text = TextEditingController(text: _shown);
+  final FocusNode _focus = FocusNode();
+
+  String get _shown => fmt(widget.value, widget.decimals);
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (_focus.hasFocus) {
+        _text.selection = TextSelection(baseOffset: 0, extentOffset: _text.text.length);
+      } else {
+        _commit();
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(_ValueField old) {
+    super.didUpdateWidget(old);
+    // Follow the slider, but never overwrite what the student is typing.
+    if (!_focus.hasFocus && _text.text != _shown) _text.text = _shown;
+  }
+
+  void _commit() {
+    // Accept "2,5" as well as "2.5": several of the app's languages write a decimal comma.
+    final typed = double.tryParse(_text.text.trim().replaceAll(',', '.'));
+    if (typed != null && typed.isFinite) {
+      final v = typed.clamp(widget.min, widget.max).toDouble();
+      if (v != widget.value) widget.onChanged(v);
+      _text.text = fmt(v, widget.decimals);
+    } else {
+      _text.text = _shown;
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final chars = math.max(fmt(widget.min, widget.decimals).length, fmt(widget.max, widget.decimals).length);
+    return SizedBox(
+      width: chars * 9.5 + 26,
+      child: Semantics(
+        label: context.tr('slider.typeValue', {'name': widget.label}),
+        child: TextField(
+        controller: _text,
+        focusNode: _focus,
+        textAlign: TextAlign.end,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+        onSubmitted: (_) => _commit(),
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+        ),
+      )),
     );
   }
 }
@@ -293,6 +398,8 @@ class LabLayout extends StatelessWidget {
   Widget _body(BuildContext context) {
     final phone = PhoneTabs.of(context);
     if (phone != null) return _phone(context, phone);
+    final wide = WideLabPage.of(context);
+    if (wide != null) return _wide(context, wide);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -303,6 +410,45 @@ class LabLayout extends StatelessWidget {
         ...controls,
       ],
     );
+  }
+
+  /// Wide-screen layout: the drawing and its results stay in view on the left; formulas, sliders and lesson
+  /// text scroll on the right. Students no longer scroll between a slider and the picture it changes.
+  Widget _wide(BuildContext context, WideLabPage page) {
+    return LayoutBuilder(builder: (context, box) {
+      // As big as the column allows, but small enough that the results under it still fit on screen.
+      final reserve = 40.0 + (toolbar != null ? 56 : 0) + (readouts.isNotEmpty ? 90 : 0);
+      final canvasMax = math.max(280.0, box.maxHeight - reserve);
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 11,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 10, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: canvasMax),
+                    child: Align(heightFactor: 1, child: canvas),
+                  ),
+                  if (toolbar != null) ...[const SizedBox(height: 8), toolbar!],
+                  if (readouts.isNotEmpty) ...[const SizedBox(height: 10), ReadoutBar(items: readouts)],
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 9,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(10, 12, 20, 32),
+              children: [...page.before, if (controls.isNotEmpty) page.controlsCard(controls), ...page.after],
+            ),
+          ),
+        ],
+      );
+    });
   }
 
   /// Phone layout: the drawing and results stay pinned on top; controls and lesson text live in tabs below,
@@ -361,6 +507,26 @@ class PhoneTab {
   final String label;
   final IconData icon;
   final List<Widget> children;
+}
+
+/// Provided by the topic screen on wide screens: the lesson parts [LabLayout] puts in the right column,
+/// around the lab's sliders. The drawing and its results get the left column.
+class WideLabPage extends InheritedWidget {
+  const WideLabPage({super.key, required this.before, required this.after, required this.controlsCard, required super.child});
+
+  /// Above the controls (topic header, key formulas).
+  final List<Widget> before;
+
+  /// Below the controls (experiments, variables, assumptions, code).
+  final List<Widget> after;
+
+  /// Wraps the lab's sliders in a card that matches the lesson sections.
+  final Widget Function(List<Widget> controls) controlsCard;
+
+  static WideLabPage? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<WideLabPage>();
+
+  @override
+  bool updateShouldNotify(WideLabPage oldWidget) => true;
 }
 
 /// Provided by the topic screen on narrow screens: the lesson tabs [LabLayout] shows after "Controls".

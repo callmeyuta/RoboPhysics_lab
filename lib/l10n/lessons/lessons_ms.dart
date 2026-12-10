@@ -417,7 +417,7 @@ const Map<String, LessonText> lessonsMs = {
     ),
   ),
   'transistor': LessonText(
-    title: 'Transistor sebagai suis',
+    title: 'BJT (Transistor Simpang Dwikutub)',
     summary: 'Arus tapak yang kecil mengawal arus pengumpul yang besar. Beginilah pin Arduino boleh memacu motor atau lampu.',
     tryThis: [
       'Turunkan V_in di bawah 0.7 V. Tiada arus tapak mengalir: pemotongan, lampu padam.',
@@ -455,7 +455,7 @@ const Map<String, LessonText> lessonsMs = {
     ),
   ),
   'pwm': LessonText(
-    title: 'PWM: mengawal laju motor',
+    title: 'PWM: Untuk Penukar Digital ke Analog',
     summary: 'Menghidupkan dan mematikan sepenuhnya dengan sangat pantas membolehkan pin digital bertindak seperti voltan boleh laras.',
     tryThis: [
       'Luncurkan kitar tugas dan lihat garis purata dan laju motor mengikutinya.',

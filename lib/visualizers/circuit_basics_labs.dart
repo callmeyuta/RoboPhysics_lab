@@ -83,7 +83,25 @@ class _OhmPainter extends CustomPainter {
           color: c.textDim, size: 9, anchor: Alignment.bottomRight);
     }
     g.plot(canvas, [const Offset(0, 0), Offset(12, 12 / r * 1000)], strokePaint(c.accent, 2.6));
-    if (i * 1000 <= 200) canvas.drawCircle(g.map(v, i * 1000), 6, fillPaint(c.accent));
+    if (i * 1000 <= 200) {
+      // Dashed guides from the operating point to both axes, so students can read V and I off the graph.
+      final p = g.map(v, i * 1000);
+      final guide = strokePaint(c.accent.withValues(alpha: 0.85), 1.4);
+      drawDashedPath(canvas, Path()..moveTo(p.dx, p.dy)..lineTo(p.dx, g.rect.bottom), guide);
+      drawDashedPath(canvas, Path()..moveTo(p.dx, p.dy)..lineTo(g.rect.left, p.dy), guide);
+      drawText(canvas, '${fmt(v, 1)} V', Offset(p.dx, g.rect.bottom - 4), color: c.primary, size: 11,
+          weight: FontWeight.w800, anchor: Alignment.bottomCenter, background: c.background);
+      drawText(canvas, fmtAmps(i), Offset(g.rect.left + 4, p.dy - 3), color: c.accent, size: 11,
+          weight: FontWeight.w800, anchor: Alignment.bottomLeft, background: c.background);
+      canvas.drawCircle(p, 6, fillPaint(c.accent));
+    }
+    // Name the line by its resistance where it leaves the graph (the right edge, or the top for small R).
+    final lineEnd = math.min(12.0, 200 * r / 1000);
+    final endPt = g.map(lineEnd, lineEnd / r * 1000);
+    final atTop = lineEnd < 12;
+    drawText(canvas, 'R = ${fmtOhms(r)}', endPt + (atTop ? const Offset(0, -4) : const Offset(-2, -6)),
+        color: c.accent, size: 12, weight: FontWeight.w800, background: c.background,
+        anchor: atTop ? Alignment.bottomCenter : Alignment.bottomRight);
     drawText(canvas, tl('slope = 1/R'), Offset(g.rect.left + 6, g.rect.top + 18), color: c.accent, size: 11, weight: FontWeight.w700);
   }
 
@@ -182,9 +200,17 @@ class _SeriesParallelPainter extends CustomPainter {
       drawResistor(canvas, a2, b2, c.text, c.danger, glow: i2 * i2 * r2 / 2);
       canvas.drawCircle(a1, 4, fillPaint(c.text));
       canvas.drawCircle(b1, 4, fillPaint(c.text));
-      drawCurrentDots(canvas, [b1, bl, topL, a1], dotSpeed(i1 + i2, imax), t, c.accent);
-      drawCurrentDots(canvas, [a1, b1], dotSpeed(i1, imax), t, c.accent);
-      drawCurrentDots(canvas, [a1, a2, b2, b1], dotSpeed(i2, imax), t, c.accent);
+      // The current splits at the junction, so each branch moves slower than the main wire,
+      // in proportion to its share: I₁/I and I₂/I.
+      final main = dotSpeed(i1 + i2, imax);
+      final share1 = i1 + i2 <= 0 ? 0.0 : i1 / (i1 + i2);
+      drawCurrentDots(canvas, [b1, bl, topL, a1], main, t, c.accent);
+      drawCurrentDots(canvas, [a1, b1], main * share1, t, c.accent);
+      drawCurrentDots(canvas, [a1, a2, b2, b1], main * (1 - share1), t, c.accent);
+      drawText(canvas, tl('{0} % of the current', [fmt(share1 * 100, 0)]), Offset(x1 + 10, top + 12),
+          color: c.secondary, size: 11, weight: FontWeight.w700, anchor: Alignment.topLeft, background: c.background);
+      drawText(canvas, tl('{0} % of the current', [fmt((1 - share1) * 100, 0)]), Offset(rt - 10, bot - 12),
+          color: c.danger, size: 11, weight: FontWeight.w700, anchor: Alignment.bottomRight, background: c.background);
       drawText(canvas, tl('R₁ = {0}\nI₁ = {1}', [fmtOhms(r1), fmtAmps(i1)]), Offset(x1 - 20, (top + bot) / 2),
           color: c.secondary, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight, background: c.background);
       drawText(canvas, tl('R₂ = {0}\nI₂ = {1}', [fmtOhms(r2), fmtAmps(i2)]), Offset(rt - 20, (top + bot) / 2),
@@ -211,6 +237,7 @@ class SwitchLogicLab extends StatefulWidget {
 
 class _SwitchLogicLabState extends State<SwitchLogicLab> with SingleTickerProviderStateMixin {
   bool a = true, b = false, orMode = false;
+  bool _hover = false;
   late final SimClock clock = SimClock(this);
 
   @override
@@ -227,7 +254,37 @@ class _SwitchLogicLabState extends State<SwitchLogicLab> with SingleTickerProvid
     final theme = Theme.of(context);
     final on = out(a, b);
     return LabLayout(
-      canvas: CanvasBox(painter: _SwitchPainter(a, b, orMode, clock, c)),
+      // Tap a switch in the drawing to flip it (the chips below do the same for keyboards and screen readers).
+      canvas: Builder(builder: (box) {
+        (Rect, Rect)? zones() {
+          final s = box.size;
+          return s == null ? null : switchZones(s, orMode);
+        }
+
+        return MouseRegion(
+          cursor: _hover ? SystemMouseCursors.click : MouseCursor.defer,
+          onHover: (e) {
+            final z = zones();
+            final over = z != null && (z.$1.contains(e.localPosition) || z.$2.contains(e.localPosition));
+            if (over != _hover) setState(() => _hover = over);
+          },
+          onExit: (_) {
+            if (_hover) setState(() => _hover = false);
+          },
+          child: GestureDetector(
+            // Tapping needs a position, which a screen-reader "activate" doesn't have: those users get the chips.
+            // Without this, Flutter web turns the drawing into one big button that swallows the clicks.
+            excludeFromSemantics: true,
+            onTapUp: (d) {
+              final z = zones();
+              if (z == null) return;
+              if (z.$1.contains(d.localPosition)) setState(() => a = !a);
+              if (z.$2.contains(d.localPosition)) setState(() => b = !b);
+            },
+            child: CanvasBox(painter: _SwitchPainter(a, b, orMode, clock, c)),
+          ),
+        );
+      }),
       readouts: [
         Readout('LED', on ? tl('ON') : tl('OFF'), color: on ? c.good : c.textDim),
         Readout(tl('Logic'), orMode ? tl('A OR B') : tl('A AND B'), color: c.primary),
@@ -269,6 +326,18 @@ class _SwitchLogicLabState extends State<SwitchLogicLab> with SingleTickerProvid
   }
 }
 
+/// The tap areas of switches A and B, matching where [_SwitchPainter] draws them.
+(Rect, Rect) switchZones(Size size, bool orMode) {
+  final l = 56.0, rt = size.width - 70, top = size.height * 0.28;
+  final x1 = l + (rt - l) * 0.3, x2 = l + (rt - l) * 0.75;
+  if (!orMode) {
+    final m = (x1 + x2) / 2;
+    return (Rect.fromLTRB(x1 - 30, top - 34, m, top + 24), Rect.fromLTRB(m, top - 34, x2 + 30, top + 24));
+  }
+  const gap = 56.0;
+  return (Rect.fromLTRB(x1, top - 34, x2, top + 24), Rect.fromLTRB(x1, top + gap - 24, x2, top + gap + 34));
+}
+
 class _SwitchPainter extends CustomPainter {
   _SwitchPainter(this.a, this.b, this.orMode, this.clock, this.c) : super(repaint: clock);
   final bool a, b, orMode;
@@ -288,6 +357,7 @@ class _SwitchPainter extends CustomPainter {
     drawWire(canvas, [br, bl], c.text);
     final speed = on ? 120.0 : 0.0;
     final x1 = l + (rt - l) * 0.3, x2 = l + (rt - l) * 0.75;
+    drawText(canvas, tl('Tap a switch to flip it'), const Offset(10, 30), color: c.textDim, size: 11);
 
     if (!orMode) {
       final m = Offset((x1 + x2) / 2, top);

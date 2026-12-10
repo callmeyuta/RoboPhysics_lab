@@ -18,7 +18,7 @@ drawing, the graph and the numbers all update at once, so you can see *what each
 **30 topics in 4 tracks**, from junior high school to advanced university. Each topic has:
 
 - **Key formulas**, typeset like a textbook (proper τ, α, fractions and roots).
-- **An interactive lab**: sliders for every variable, with an animated drawing and live results.
+- **An interactive lab**: sliders for every variable (or type an exact value), with an animated drawing and live results. On wide screens the formulas and sliders sit on the left and the drawing stays in view on the right.
 - **Sound effects** (in the browser, off until you press *Sound*): a whoosh that follows the ball's speed,
   oscilloscope tones for waves (with beats for superposition), motor hum when an arm or wheel moves, and more.
 - **Assumptions & approximations**: where each formula stops being true, e.g. the pendulum's `sin θ ≈ θ`
@@ -76,8 +76,8 @@ The **id** column below lists them.
 | Switches & logic (AND / OR) | ●○○○ | `switch-logic` | Flip two switches; the LED and a truth table show AND vs OR | Arduino |
 | Voltage divider | ●●○○ | `voltage-divider` | Two resistors, a V_out gauge, an optional load, and the matching `analogRead` value | Arduino |
 | Capacitors & RC circuits (`τ = RC`) | ●●○○ | `rc-circuit` | A capacitor filling up and draining, with the charge curve and the 63 % time constant | Arduino |
-| Transistor as a switch | ●●●○ | `transistor` | An NPN driving a motor; watch it move through cutoff, active and saturation | Arduino |
-| PWM: controlling motor speed | ●●●○ | `pwm` | A PWM waveform, its average voltage, a dimming LED and a spinning motor | Arduino |
+| BJT (Bipolar Junction Transistor) | ●●●○ | `transistor` | An NPN driving a motor; watch it move through cutoff, active and saturation | Arduino |
+| PWM: For Digital to Analog Converter | ●●●○ | `pwm` | A PWM waveform, its average voltage, a dimming LED and a spinning motor | Arduino |
 
 ### Robot kinematics
 
