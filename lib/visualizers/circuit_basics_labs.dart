@@ -83,7 +83,18 @@ class _OhmPainter extends CustomPainter {
           color: c.textDim, size: 9, anchor: Alignment.bottomRight);
     }
     g.plot(canvas, [const Offset(0, 0), Offset(12, 12 / r * 1000)], strokePaint(c.accent, 2.6));
-    if (i * 1000 <= 200) canvas.drawCircle(g.map(v, i * 1000), 6, fillPaint(c.accent));
+    if (i * 1000 <= 200) {
+      // Dashed guides from the operating point to both axes, so students can read V and I off the graph.
+      final p = g.map(v, i * 1000);
+      final guide = strokePaint(c.accent.withValues(alpha: 0.85), 1.4);
+      drawDashedPath(canvas, Path()..moveTo(p.dx, p.dy)..lineTo(p.dx, g.rect.bottom), guide);
+      drawDashedPath(canvas, Path()..moveTo(p.dx, p.dy)..lineTo(g.rect.left, p.dy), guide);
+      drawText(canvas, '${fmt(v, 1)} V', Offset(p.dx, g.rect.bottom - 4), color: c.primary, size: 11,
+          weight: FontWeight.w800, anchor: Alignment.bottomCenter, background: c.background);
+      drawText(canvas, fmtAmps(i), Offset(g.rect.left + 4, p.dy - 3), color: c.accent, size: 11,
+          weight: FontWeight.w800, anchor: Alignment.bottomLeft, background: c.background);
+      canvas.drawCircle(p, 6, fillPaint(c.accent));
+    }
     // Name the line by its resistance where it leaves the graph (the right edge, or the top for small R).
     final lineEnd = math.min(12.0, 200 * r / 1000);
     final endPt = g.map(lineEnd, lineEnd / r * 1000);
