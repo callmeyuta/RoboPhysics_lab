@@ -22,6 +22,11 @@ class _Shot {
   double get maxHeight => h0 + vy * vy / (2 * g);
   Offset at(double t) => Offset(vx * t, h0 + vy * t - 0.5 * g * t * t);
 
+  /// How much faster than real time the ball is animated. Set by the same throw on Earth (so a long, fast
+  /// throw still loops in about 4 s) and NOT by this gravity: on the Moon the ball really does float about
+  /// 6× longer than on Earth, and on Jupiter it falls back much sooner.
+  double get playback => math.max(1.0, _Shot(v0, angleDeg, h0, 9.81).flightTime / 4);
+
   Path path(WorldView vp) {
     final p = Path();
     const n = 120;
@@ -67,7 +72,7 @@ class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProvider
       sounds: [
         SoundSpec(SoundKind.whoosh, (_) {
           if (!clock.running) return SoundFrame.silent;
-          final playback = math.max(1.0, shot.flightTime / 4);
+          final playback = shot.playback;
           final cycle = shot.flightTime + 0.8 * playback;
           final t = (clock.time * playback) % cycle;
           if (t >= shot.flightTime) return SoundFrame.silent;
@@ -212,8 +217,8 @@ class _ProjectilePainter extends CustomPainter {
     drawText(canvas, 'θ = ${fmt(shot.angleDeg, 0)}°', launch + Offset(40, -14 * math.sin(rad / 2) - 4),
         color: c.accent, size: 11, weight: FontWeight.w700, anchor: Alignment.centerLeft);
 
-    // Animated ball. Long flights are sped up so one loop lasts ≤ 4 s.
-    final speed = math.max(1.0, shot.flightTime / 4);
+    // Animated ball, sped up only for long, fast throws (see _Shot.playback), so gravity changes how long it flies.
+    final speed = shot.playback;
     final cycle = shot.flightTime + 0.8 * speed;
     final t = math.min((clock.time * speed) % cycle, shot.flightTime);
     final ball = vp.p(shot.at(t));
@@ -278,7 +283,7 @@ class _Projectile3DPainter extends CustomPainter {
     canvas.drawPath(pr.polyline(path), strokePaint(c.primary, 2.6));
 
     // The ball, on the same timing as the 2D view.
-    final playback = math.max(1.0, shot.flightTime / 4);
+    final playback = shot.playback;
     final cycle = shot.flightTime + 0.8 * playback;
     final t = math.min((clock.time * playback) % cycle, shot.flightTime);
     final ball = w(shot.at(t));
