@@ -101,10 +101,50 @@ PracticeQuestion numberQuestion({
   List<Mistake> mistakes = const [],
   String? hint,
   double relTolerance = 0.025,
+  Formula? formula,
 }) =>
     PracticeQuestion(
       prompt: prompt,
       answer: NumberAnswer(answer, unit: unit, mistakes: mistakes, relTolerance: relTolerance),
       solution: solution,
       hint: hint,
+      formulas: [if (formula != null) formula],
     );
+
+/// "Make a circuit that …": the student picks part values from a kit (see [BuildAnswer]).
+PracticeQuestion buildQuestion({
+  required String prompt,
+  required BuildAnswer answer,
+  required String solution,
+  Formula? formula,
+}) =>
+    PracticeQuestion(prompt: prompt, answer: answer, solution: solution, formulas: [if (formula != null) formula]);
+
+/// Real resistor values (E6 series), in ohms, for "build a circuit" questions.
+const resistorKit = <double>[
+  10,
+  22,
+  33,
+  47,
+  68,
+  100,
+  150,
+  220,
+  330,
+  470,
+  680,
+  1000,
+  1500,
+  2200,
+  3300,
+  4700,
+  6800,
+  10000,
+  15000,
+  22000,
+  33000,
+  47000
+];
+
+/// Real capacitor values, in microfarads.
+const capacitorKit = <double>[1, 2.2, 4.7, 10, 22, 47, 100, 220, 470];

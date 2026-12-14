@@ -13,6 +13,8 @@ final physicsQuestions = <PracticeTemplate>[
       prompt: px('A robot drives {0} m in {1} s at a steady speed. What is its speed?', [num2(d), num2(t)]),
       answer: v,
       unit: 'm/s',
+      formula: Formula(r'v = \dfrac{d}{t}', const Quantity('v', 'm/s'), const [Quantity('d', 'm'), Quantity('t', 's')], (x) => x[0] / x[1],
+          example: [d, t]),
       mistakes: [
         Mistake(t / d, px(r'You divided time by distance. Speed is distance ÷ time: $v = d/t$.')),
         Mistake(d * t, px(r'You multiplied. Speed is distance **divided** by time: $v = d/t$.')),
@@ -29,6 +31,9 @@ final physicsQuestions = <PracticeTemplate>[
       prompt: px('A delivery robot moves at {0} m/s. What is that in km/h?', [num2(v)]),
       answer: v * 3.6,
       unit: 'km/h',
+      formula: Formula(r'v_\text{km/h} = 3.6\, v_\text{m/s}', const Quantity(r'v_\text{km/h}', 'km/h'),
+          const [Quantity(r'v_\text{m/s}', 'm/s')], (x) => 3.6 * x[0],
+          example: [v]),
       mistakes: [
         Mistake(v / 3.6, px('You divided by 3.6. Going from m/s to km/h the number gets **bigger**: multiply by 3.6.')),
         Mistake(v * 60, px('An hour has 3600 seconds, not 60. And a kilometre is 1000 m. So multiply by 3600 ÷ 1000 = 3.6.')),
@@ -91,6 +96,9 @@ final physicsQuestions = <PracticeTemplate>[
           [num2(len), num2(f), num2(phi)]),
       answer: tau,
       unit: 'N·m',
+      formula: Formula(r'\tau = r F \sin\varphi', const Quantity(r'\tau', 'N·m'),
+          const [Quantity('r', 'm'), Quantity('F', 'N'), Quantity(r'\varphi', '°')], (x) => x[0] * x[1] * math.sin(deg(x[2])),
+          example: [len, f, phi]),
       mistakes: [
         Mistake(len * f,
             px(r'You used the whole force. Only the part **perpendicular** to the spanner turns the bolt: multiply by $\sin\varphi$.')),
@@ -162,6 +170,9 @@ final physicsQuestions = <PracticeTemplate>[
       prompt: px('A robot cart moving at {0} m/s speeds up at {1} m/s² for {2} s. How fast is it going now?', [num2(u), num2(a), num2(t)]),
       answer: v,
       unit: 'm/s',
+      formula: Formula(r'v = u + a t', const Quantity('v', 'm/s'), const [Quantity('u', 'm/s'), Quantity('a', 'm/s²'), Quantity('t', 's')],
+          (x) => x[0] + x[1] * x[2],
+          example: [u, a, t]),
       mistakes: [
         if (u != 0) Mistake(a * t, px(r'You forgot the speed it already had. $v = u + at$, with $u$ the starting speed.')),
         Mistake(u + a, px(r'Acceleration is "m/s gained **each second**": multiply it by the time, $at$.')),
@@ -179,6 +190,9 @@ final physicsQuestions = <PracticeTemplate>[
       prompt: px('A robot starts from rest and accelerates at {0} m/s² for {1} s. How far does it travel?', [num2(a), num2(t)]),
       answer: s,
       unit: 'm',
+      formula: Formula(r's = \tfrac{1}{2} a t^2', const Quantity('s', 'm'), const [Quantity('a', 'm/s²'), Quantity('t', 's')],
+          (x) => 0.5 * x[0] * x[1] * x[1],
+          example: [a, t]),
       mistakes: [
         Mistake(a * t * t, px(r"Don't forget the ½: $s = ut + \tfrac12 at^2$.")),
         Mistake(a * t, px(r'$at$ is the final speed, not the distance. The distance is $\tfrac12 at^2$.')),
@@ -235,6 +249,12 @@ final physicsQuestions = <PracticeTemplate>[
           [num2(m), num2(push), num2(mu)]),
       answer: a,
       unit: 'm/s²',
+      formula: Formula(
+          r'a = \dfrac{F - \mu m g}{m}',
+          const Quantity('a', 'm/s²'),
+          const [Quantity('F', 'N'), Quantity(r'\mu'), Quantity('m', 'kg'), Quantity('g', 'm/s²', 9.81)],
+          (x) => (x[0] - x[1] * x[2] * x[3]) / x[2],
+          example: [push, mu, m, _g]),
       mistakes: [
         Mistake(push / m, px(r'You ignored friction. Subtract the friction force $\mu m g$ from your push first.')),
         Mistake((push - mu * m) / m, px(r'Friction is $\mu \times m \times g$. You left out $g$.')),
@@ -275,6 +295,12 @@ final physicsQuestions = <PracticeTemplate>[
           [num2(v), num2(th)]),
       answer: range,
       unit: 'm',
+      formula: Formula(
+          r'R = \dfrac{v_0^2 \sin 2\theta}{g}',
+          const Quantity('R', 'm'),
+          const [Quantity('v_0', 'm/s'), Quantity(r'\theta', '°'), Quantity('g', 'm/s²', 9.81)],
+          (x) => x[0] * x[0] * math.sin(deg(2 * x[1])) / x[2],
+          example: [v, th, _g]),
       mistakes: [
         Mistake(v * math.sin(deg(2 * th)) / _g, px(r'Square the speed: $R = \dfrac{v_0^2 \sin 2\theta}{g}$.')),
         Mistake(v * v * math.sin(deg(th)) / _g, px(r'Use $\sin 2\theta$ (twice the angle), not $\sin\theta$.')),
@@ -296,6 +322,12 @@ final physicsQuestions = <PracticeTemplate>[
           px('A ball leaves the ground at {0} m/s, {1}° above horizontal. How long is it in the air? (g = 9.81 m/s²)', [num2(v), num2(th)]),
       answer: t,
       unit: 's',
+      formula: Formula(
+          r'T = \dfrac{2 v_0 \sin\theta}{g}',
+          const Quantity('T', 's'),
+          const [Quantity('v_0', 'm/s'), Quantity(r'\theta', '°'), Quantity('g', 'm/s²', 9.81)],
+          (x) => 2 * x[0] * math.sin(deg(x[1])) / x[2],
+          example: [v, th, _g]),
       mistakes: [
         Mistake(t / 2, px('That is only the time to the top. It takes just as long to come down again: double it.')),
         Mistake(2 * v * math.cos(deg(th)) / _g,
@@ -360,6 +392,9 @@ final physicsQuestions = <PracticeTemplate>[
       prompt: px('A wave travels at {0} m/s with a frequency of {1} Hz. What is its wavelength?', [num2(v), num2(f)]),
       answer: lambda,
       unit: 'm',
+      formula: Formula(
+          r'\lambda = \dfrac{v}{f}', const Quantity(r'\lambda', 'm'), const [Quantity('v', 'm/s'), Quantity('f', 'Hz')], (x) => x[0] / x[1],
+          example: [v, f]),
       mistakes: [
         Mistake(v * f, px(r"$v = f\lambda$, so $\lambda = v / f$: divide, don't multiply.")),
         Mistake(f / v, px(r'Upside down: $\lambda = v / f$.')),
@@ -424,6 +459,9 @@ final physicsQuestions = <PracticeTemplate>[
       prompt: px('A pendulum is {0} m long. What is its period for small swings? (g = 9.81 m/s²)', [num2(len)]),
       answer: t,
       unit: 's',
+      formula: Formula(r'T = 2\pi\sqrt{\dfrac{L}{g}}', const Quantity('T', 's'), const [Quantity('L', 'm'), Quantity('g', 'm/s²', 9.81)],
+          (x) => 2 * math.pi * math.sqrt(x[0] / x[1]),
+          example: [len, _g]),
       mistakes: [
         Mistake(2 * math.pi * len / _g, px(r'You forgot the square root: $T = 2\pi\sqrt{L/g}$.')),
         Mistake(2 * math.pi * math.sqrt(_g / len), px(r'It is $L/g$ under the root, not $g/L$: a longer pendulum swings more slowly.')),
@@ -491,6 +529,9 @@ final physicsQuestions = <PracticeTemplate>[
           px('A cart rolls from rest down a frictionless track that drops {0} m. How fast is it at the bottom? (g = 9.81 m/s²)', [num2(h)]),
       answer: v,
       unit: 'm/s',
+      formula: Formula(r'v = \sqrt{2 g h}', const Quantity('v', 'm/s'), const [Quantity('g', 'm/s²', 9.81), Quantity('h', 'm')],
+          (x) => math.sqrt(2 * x[0] * x[1]),
+          example: [_g, h]),
       mistakes: [
         Mistake(2 * _g * h, px(r'That is $v^2$. Take the square root: $v = \sqrt{2gh}$.')),
         Mistake(math.sqrt(_g * h), px(r'From $mgh = \tfrac12 mv^2$ you get $v^2 = 2gh$. You lost the 2.')),
@@ -553,6 +594,9 @@ final physicsQuestions = <PracticeTemplate>[
           [num2(k)]),
       answer: answer,
       unit: '×',
+      formula: Formula(r'\dfrac{F_\text{new}}{F_\text{old}} = \dfrac{1}{k^2}', const Quantity(r'F_\text{new}/F_\text{old}', '×'),
+          const [Quantity('k')], (x) => 1 / (x[0] * x[0]),
+          example: [k]),
       mistakes: [
         Mistake(1 / k, px(r'Gravity follows an inverse **square** law: $F \propto 1/r^2$. Square the factor.')),
         Mistake(k * k, px('Further away means **weaker** gravity: divide, don\'t multiply.')),
@@ -574,6 +618,12 @@ final physicsQuestions = <PracticeTemplate>[
           [num2(h, 5)]),
       answer: v,
       unit: 'km/s',
+      formula: Formula(
+          r'v = \sqrt{\dfrac{GM}{R_E + h}}',
+          const Quantity('v', 'km/s'),
+          const [Quantity('GM', 'm³/s²', 3.986e14), Quantity('R_E', 'km', 6371), Quantity('h', 'km')],
+          (x) => math.sqrt(x[0] / ((x[1] + x[2]) * 1000)) / 1000,
+          example: [gm, re, h]),
       mistakes: [
         Mistake(math.sqrt(gm / (h * 1000)) / 1000, px("Measure r from Earth's **centre**: add Earth's radius (6371 km) to the height.")),
         Mistake(gm / ((re + h) * 1000) / 1e6, px(r'Take the square root: $v = \sqrt{GM/r}$.')),
@@ -617,6 +667,12 @@ final physicsQuestions = <PracticeTemplate>[
           [num2(k)]),
       answer: rs,
       unit: 'km',
+      formula: Formula(
+          r'r_s = \dfrac{2\, k\, GM_\odot}{c^2}',
+          const Quantity('r_s', 'km'),
+          const [Quantity('k'), Quantity(r'GM_\odot', 'm³/s²', 1.327e20), Quantity('c', 'm/s', 2.998e8)],
+          (x) => 2 * x[0] * x[1] / (x[2] * x[2]) / 1000,
+          example: [k, gmSun, c]),
       mistakes: [
         Mistake(rs / 2, px(r'You lost the 2: $r_s = 2GM/c^2$.')),
         Mistake(2 * k * gmSun / c / 1000, px(r'Square the speed of light: $c^2$.')),
@@ -653,6 +709,9 @@ final physicsQuestions = <PracticeTemplate>[
       prompt: px('A {0} kg mass hangs on a spring with k = {1} N/m. What is its period of oscillation (no damping)?', [num2(m), num2(k)]),
       answer: t,
       unit: 's',
+      formula: Formula(r'T = 2\pi\sqrt{\dfrac{m}{k}}', const Quantity('T', 's'), const [Quantity('m', 'kg'), Quantity('k', 'N/m')],
+          (x) => 2 * math.pi * math.sqrt(x[0] / x[1]),
+          example: [m, k]),
       mistakes: [
         Mistake(2 * math.pi * math.sqrt(k / m),
             px(r'It is $m/k$ under the root: a heavier mass bounces more slowly, a stiffer spring faster.')),

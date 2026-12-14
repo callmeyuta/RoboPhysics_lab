@@ -17,6 +17,9 @@ final roboticsQuestions = <PracticeTemplate>[
           [num2(x), num2(y), num2(th)]),
       answer: xr,
       unit: '',
+      formula: Formula(r"x' = x\cos\theta - y\sin\theta", const Quantity("x'"),
+          const [Quantity('x'), Quantity('y'), Quantity(r'\theta', '°')], (x) => x[0] * math.cos(deg(x[2])) - x[1] * math.sin(deg(x[2])),
+          example: [x, y, th]),
       mistakes: [
         Mistake(x * math.cos(deg(th)) + y * math.sin(deg(th)),
             px(r"Check the sign: for an anticlockwise rotation $x' = x\cos\theta - y\sin\theta$.")),
@@ -60,6 +63,12 @@ final roboticsQuestions = <PracticeTemplate>[
           [num2(l1), num2(l2), num2(t1), num2(t2)]),
       answer: x,
       unit: 'm',
+      formula: Formula(
+          r'x = L_1\cos\theta_1 + L_2\cos(\theta_1 + \theta_2)',
+          const Quantity('x', 'm'),
+          const [Quantity('L_1', 'm'), Quantity('L_2', 'm'), Quantity(r'\theta_1', '°'), Quantity(r'\theta_2', '°')],
+          (x) => x[0] * math.cos(deg(x[2])) + x[1] * math.cos(deg(x[2] + x[3])),
+          example: [l1, l2, t1, t2]),
       mistakes: [
         Mistake(l1 * math.cos(deg(t1)) + l2 * math.cos(deg(t2)),
             px(r'θ₂ is measured from link 1, so the second link points at $\theta_1 + \theta_2$: use $\cos(\theta_1+\theta_2)$.')),
@@ -136,6 +145,12 @@ final roboticsQuestions = <PracticeTemplate>[
           [num2(xs), num2(ys)]),
       answer: t2,
       unit: '°',
+      formula: Formula(
+          r'\theta_2 = \cos^{-1}\!\left(\dfrac{x^2 + y^2 - L_1^2 - L_2^2}{2 L_1 L_2}\right)',
+          const Quantity(r'\theta_2', '°'),
+          const [Quantity('x', 'm'), Quantity('y', 'm'), Quantity('L_1', 'm', 0.5), Quantity('L_2', 'm', 0.3)],
+          (x) => toDeg(math.acos(((x[0] * x[0] + x[1] * x[1] - x[2] * x[2] - x[3] * x[3]) / (2 * x[2] * x[3])).clamp(-1.0, 1.0))),
+          example: [xs, ys, l1, l2]),
       relTolerance: 0.03,
       mistakes: [
         Mistake(math.acos(c2.clamp(-1.0, 1.0)), px('That is in radians. Multiply by 180/π for degrees.')),
@@ -178,6 +193,9 @@ final roboticsQuestions = <PracticeTemplate>[
           [num2(b), num2(vl), num2(vr)]),
       answer: w,
       unit: 'rad/s',
+      formula: Formula(r'\omega = \dfrac{v_R - v_L}{L}', const Quantity(r'\omega', 'rad/s'),
+          const [Quantity('v_R', 'm/s'), Quantity('v_L', 'm/s'), Quantity('L', 'm')], (x) => (x[0] - x[1]) / x[2],
+          example: [vr, vl, b]),
       mistakes: [
         Mistake((vl - vr) / b, px('Sign: the right wheel is faster, so the robot turns left (anticlockwise, positive). Use v_R − v_L.')),
         Mistake(vr - vl, px(r'Divide by the wheel spacing: $\omega = (v_R - v_L)/L$.')),
@@ -196,6 +214,9 @@ final roboticsQuestions = <PracticeTemplate>[
           'A robot drives forward at {0} m/s while turning at {1} rad/s. What is the radius of the circle it drives?', [num2(v), num2(w)]),
       answer: radius,
       unit: 'm',
+      formula: Formula(r'R = \dfrac{v}{\omega}', const Quantity('R', 'm'), const [Quantity('v', 'm/s'), Quantity(r'\omega', 'rad/s')],
+          (x) => x[0] / x[1],
+          example: [v, w]),
       mistakes: [
         Mistake(v * w, px(r'$v = \omega R$, so $R = v/\omega$: divide.')),
         Mistake(w / v, px(r'Upside down: $R = v/\omega$.')),
@@ -253,6 +274,12 @@ final roboticsQuestions = <PracticeTemplate>[
           [num2(angle), num2(speed), num2(acc)]),
       answer: t,
       unit: 's',
+      formula: Formula(
+          r'T = \dfrac{\theta}{\omega_\text{max}} + \dfrac{\omega_\text{max}}{\alpha}',
+          const Quantity('T', 's'),
+          const [Quantity(r'\theta', '°'), Quantity(r'\omega_\text{max}', '°/s'), Quantity(r'\alpha', '°/s²')],
+          (x) => x[0] / x[1] + x[1] / x[2],
+          example: [angle, speed, acc]),
       mistakes: [
         Mistake(angle / speed,
             px('That assumes it reaches top speed instantly. Add the extra time for speeding up and slowing down: speed ÷ acceleration.')),
@@ -274,6 +301,9 @@ final roboticsQuestions = <PracticeTemplate>[
           'A robot at (0, 0) must drive to ({0}, {1}) m. Which heading should it face, in degrees from the x-axis?', [num2(dx), num2(dy)]),
       answer: h,
       unit: '°',
+      formula: Formula(r'\theta = \tan^{-1}\!\left(\dfrac{\Delta y}{\Delta x}\right)', const Quantity(r'\theta', '°'),
+          const [Quantity(r'\Delta x', 'm'), Quantity(r'\Delta y', 'm')], (x) => toDeg(math.atan2(x[1], x[0])),
+          example: [dx, dy]),
       relTolerance: 0.02,
       mistakes: [
         if (dx != dy)
@@ -291,6 +321,9 @@ final roboticsQuestions = <PracticeTemplate>[
       prompt: px('How far is the goal ({0}, {1}) m from a robot at the origin, in a straight line?', [num2(dx), num2(dy)]),
       answer: d,
       unit: 'm',
+      formula: Formula(r'd = \sqrt{\Delta x^2 + \Delta y^2}', const Quantity('d', 'm'),
+          const [Quantity(r'\Delta x', 'm'), Quantity(r'\Delta y', 'm')], (x) => math.sqrt(x[0] * x[0] + x[1] * x[1]),
+          example: [dx, dy]),
       mistakes: [
         Mistake(dx + dy, px('That is the distance along the grid. In a straight line use Pythagoras: √(Δx² + Δy²).')),
         Mistake(dx * dx + dy * dy, px('Take the square root at the end.')),
@@ -330,6 +363,9 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(n1), num2(n2), num2(rpm)]),
       answer: out,
       unit: 'rpm',
+      formula: Formula(r'n_\text{out} = n_\text{in}\,\dfrac{N_1}{N_2}', const Quantity(r'n_\text{out}', 'rpm'),
+          const [Quantity(r'n_\text{in}', 'rpm'), Quantity('N_1'), Quantity('N_2')], (x) => x[0] * x[1] / x[2],
+          example: [rpm, n1, n2]),
       mistakes: [
         Mistake(rpm * n2 / n1, px('Upside down: the bigger output gear turns **slower**. Multiply by N₁/N₂.')),
       ],
@@ -344,6 +380,9 @@ final dynamicsQuestions = <PracticeTemplate>[
       prompt: px('A motor gives {0} N·m into a {1}:1 reduction gearbox (no losses). What torque comes out?', [num2(tin), num2(ratio)]),
       answer: tin * ratio,
       unit: 'N·m',
+      formula: Formula(r'\tau_\text{out} = G\,\tau_\text{in}', const Quantity(r'\tau_\text{out}', 'N·m'),
+          const [Quantity('G'), Quantity(r'\tau_\text{in}', 'N·m')], (x) => x[0] * x[1],
+          example: [ratio, tin]),
       mistakes: [
         Mistake(tin / ratio, px('A reduction gearbox trades speed **for** torque: the output turns slower but harder. Multiply.')),
       ],
@@ -377,6 +416,9 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(mu)]),
       answer: th,
       unit: '°',
+      formula: Formula(r'\theta_\text{max} = \tan^{-1}\mu', const Quantity(r'\theta_\text{max}', '°'), const [Quantity(r'\mu')],
+          (x) => toDeg(math.atan(x[0])),
+          example: [mu]),
       mistakes: [
         Mistake(toDeg(math.asin(mu.clamp(0, 1))),
             px(r'Grip is $\mu mg\cos\theta$ and the pull down the slope is $mg\sin\theta$. Setting them equal gives $\tan\theta = \mu$, not $\sin\theta$.')),
@@ -396,6 +438,9 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(m), num2(th)]),
       answer: f,
       unit: 'N',
+      formula: Formula(r'F = m g \sin\theta', const Quantity('F', 'N'),
+          const [Quantity('m', 'kg'), Quantity('g', 'm/s²', 9.81), Quantity(r'\theta', '°')], (x) => x[0] * x[1] * math.sin(deg(x[2])),
+          example: [m, _g, th]),
       mistakes: [
         Mistake(
             m * _g * math.cos(deg(th)), px(r'$mg\cos\theta$ presses into the slope. The part pulling down the slope is $mg\sin\theta$.')),
@@ -435,6 +480,9 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(w0), num2(ts), num2(load)]),
       answer: w,
       unit: 'rpm',
+      formula: Formula(r'n = n_0 \left(1 - \dfrac{\tau}{\tau_s}\right)', const Quantity('n', 'rpm'),
+          const [Quantity('n_0', 'rpm'), Quantity(r'\tau', 'N·m'), Quantity(r'\tau_s', 'N·m')], (x) => x[0] * (1 - x[1] / x[2]),
+          example: [w0, load, ts]),
       mistakes: [
         Mistake(w0 * load / ts, px('Upside down: more load means **slower**. Speed = no-load speed × (1 − τ/τ_stall).')),
         Mistake(w0, px('That is the speed with no load at all. A load slows the motor down along a straight line.')),
@@ -453,6 +501,9 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(w0rpm), num2(ts)]),
       answer: p,
       unit: 'W',
+      formula: Formula(r'P_\text{max} = \dfrac{\tau_s}{4} \cdot \dfrac{2\pi\, n_0}{60}', const Quantity(r'P_\text{max}', 'W'),
+          const [Quantity(r'\tau_s', 'N·m'), Quantity('n_0', 'rpm')], (x) => x[0] / 4 * (2 * math.pi * x[1] / 60),
+          example: [ts, w0rpm]),
       mistakes: [
         Mistake(
             ts * w0, px('The motor never has full torque and full speed at once. Maximum power is at half of each: ¼ of τ_stall × ω₀.')),
@@ -500,6 +551,12 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(m), num2(len), num2(th)]),
       answer: tau,
       unit: 'N·m',
+      formula: Formula(
+          r'\tau = m g L \cos\theta',
+          const Quantity(r'\tau', 'N·m'),
+          const [Quantity('m', 'kg'), Quantity('g', 'm/s²', 9.81), Quantity('L', 'm'), Quantity(r'\theta', '°')],
+          (x) => x[0] * x[1] * x[2] * math.cos(deg(x[3])),
+          example: [m, _g, len, th]),
       mistakes: [
         if (th != 0)
           Mistake(m * _g * len * math.sin(deg(th)),
@@ -564,6 +621,9 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(kp), num2(sp), num2(meas)]),
       answer: u,
       unit: '',
+      formula: Formula(
+          r'u = K_p\,(r - y)', const Quantity('u'), const [Quantity('K_p'), Quantity('r'), Quantity('y')], (x) => x[0] * (x[1] - x[2]),
+          example: [kp, sp, meas]),
       mistakes: [
         Mistake(
             kp * (meas - sp), px('The error is setpoint − measurement. Here the output should push the value **up**, so it is positive.')),
@@ -640,6 +700,12 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(m), num2(len), num2(th)]),
       answer: tau,
       unit: 'N·m',
+      formula: Formula(
+          r'\tau = m g \dfrac{L}{2} \cos\theta',
+          const Quantity(r'\tau', 'N·m'),
+          const [Quantity('m', 'kg'), Quantity('g', 'm/s²', 9.81), Quantity('L', 'm'), Quantity(r'\theta', '°')],
+          (x) => x[0] * x[1] * x[2] / 2 * math.cos(deg(x[3])),
+          example: [m, _g, len, th]),
       mistakes: [
         Mistake(m * _g * len * math.cos(deg(th)), px("A uniform link's weight acts at its **middle**: use L/2, not L.")),
         if (th != 0)

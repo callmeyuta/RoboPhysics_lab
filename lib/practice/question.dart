@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import '../l10n/app_language.dart';
-import '../l10n/practice_strings.dart';
+import '../l10n/practice_strings_extra.dart';
 
-/// The three kinds of practice the teachers asked for.
-enum PracticeKind { graph, calculation, theory }
+/// The kinds of practice: the three the teachers asked for, plus building a circuit (electronics).
+enum PracticeKind { graph, calculation, theory, build }
 
 /// Translates practice text into the current language (see lib/l10n/practice_strings.dart).
 /// [english] may hold `{0}`, `{1}`… for numbers and `$…$` LaTeX, which stays the same in every language.
@@ -12,7 +12,7 @@ String px(String english, [List<Object?> args = const []]) {
   var text = english;
   final lang = currentLanguage;
   if (lang != AppLanguage.en) {
-    final row = practiceStrings[english];
+    final row = allPracticeStrings[english];
     if (row != null) text = row[practiceLanguageOrder.indexOf(lang)];
   }
   for (var i = 0; i < args.length; i++) {
@@ -109,6 +109,88 @@ class NumberAnswer extends Answer {
   }
 }
 
+/// One quantity in a [Formula]: its LaTeX symbol, the unit it is typed in, and an optional
+/// [preset] for constants such as g, so the student doesn't have to type them.
+class Quantity {
+  const Quantity(this.symbol, [this.unit = '', this.preset]);
+  final String symbol;
+  final String unit;
+  final double? preset;
+}
+
+/// The formula a calculation question uses, for the calculator under the question: the student
+/// types the numbers in and sees the result. [compute] takes the inputs in their shown units and
+/// gives the result in its shown unit (doing any unit conversion itself).
+class Formula {
+  const Formula(this.tex, this.result, this.inputs, this.compute, {this.example});
+
+  /// The whole equation in LaTeX, e.g. R = \dfrac{v_0^2 \sin 2\theta}{g}.
+  final String tex;
+  final Quantity result;
+  final List<Quantity> inputs;
+  final double Function(List<double> x) compute;
+
+  /// The question's own numbers in the order of [inputs]. Not shown: tests use it to prove the
+  /// formula gives the question's answer.
+  final List<double>? example;
+}
+
+/// How a "build a circuit" question is drawn.
+enum CircuitLayout { single, series, parallel, divider, rc, transistor }
+
+/// A part the student picks a value for, from a kit of real values.
+class BuildPart {
+  const BuildPart(this.label, this.unit, this.options);
+
+  /// Plain text, e.g. "R₁" (drawn on the circuit too).
+  final String label;
+  final String unit;
+  final List<double> options;
+}
+
+/// "Make a circuit that …": pick part values so [measure] hits [target].
+/// Any set of parts that hits it counts, so there can be several right answers.
+class BuildAnswer extends Answer {
+  const BuildAnswer({
+    required this.layout,
+    required this.supply,
+    required this.parts,
+    required this.resultLabel,
+    required this.unit,
+    required this.measure,
+    required this.target,
+    required this.tooHigh,
+    required this.tooLow,
+    this.diagnose,
+    this.relTolerance = 0.03,
+    this.example,
+  });
+  final CircuitLayout layout;
+
+  /// Battery (or pin) voltage, drawn on the circuit.
+  final double supply;
+  final List<BuildPart> parts;
+
+  /// What is being aimed for, e.g. "R_total", and its unit.
+  final String resultLabel;
+  final String unit;
+  final double Function(List<double> parts) measure;
+  final double target;
+
+  /// Advice when the circuit gives too much / too little.
+  final String tooHigh;
+  final String tooLow;
+
+  /// Recognises a typical mistake from the parts picked (e.g. worked it out for parallel, not series).
+  final String? Function(List<double> parts)? diagnose;
+  final double relTolerance;
+
+  /// One set of parts that works (tests check it really does).
+  final List<double>? example;
+
+  bool accepts(double x) => (x - target).abs() <= relTolerance * target.abs() + 1e-9;
+}
+
 /// One practice question, made fresh from a [PracticeTemplate] with new numbers each time.
 class PracticeQuestion {
   const PracticeQuestion({
@@ -117,7 +199,11 @@ class PracticeQuestion {
     required this.solution,
     this.figure,
     this.hint,
+    this.formulas = const [],
   });
+
+  /// The formula(s) the question uses, for the calculator under it.
+  final List<Formula> formulas;
 
   /// Markdown with `$…$` LaTeX.
   final String prompt;
@@ -195,6 +281,37 @@ Feedback checkNumber(NumberAnswer a, double x) {
     }
   }
   return Feedback(correct: false, message: px('Not quite. Check each step and try again.'));
+}
+
+/// Checks a built circuit: right if it hits the target, otherwise what it gives and which way to go.
+Feedback checkBuild(BuildAnswer a, List<double> parts) {
+  final x = a.measure(parts);
+  final gives = '${num2(x)} ${a.unit}'.trim();
+  if (a.accepts(x)) {
+    return Feedback(correct: true, message: px('Correct! Your circuit gives {0}.', [gives]));
+  }
+  final need = '${num2(a.target)} ${a.unit}'.trim();
+  final start = px('Your circuit gives {0}, but you need {1}.', [gives, need]);
+  final known = a.diagnose?.call(parts);
+  if (known != null) return Feedback(correct: false, recognised: true, message: '$start $known');
+  if (x != 0 && a.target != 0) {
+    final ratio = x / a.target;
+    for (final p in [-6, -3, 3, 6]) {
+      final f = math.pow(10, p).toDouble();
+      if ((ratio - f).abs() <= a.relTolerance * f) {
+        return Feedback(
+          correct: false,
+          recognised: true,
+          message:
+              '$start ${px('Your number is {0} times too {1}. The method looks right: check your units (for example mm vs m, mA vs A, μF vs F, km vs m).', [
+                num2(p > 0 ? f : 1 / f),
+                p > 0 ? px('big') : px('small')
+              ])}',
+        );
+      }
+    }
+  }
+  return Feedback(correct: false, message: '$start ${x > a.target ? a.tooHigh : a.tooLow}');
 }
 
 Feedback checkChoice(ChoiceAnswer a, int picked) {
