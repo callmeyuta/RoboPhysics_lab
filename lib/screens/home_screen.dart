@@ -6,6 +6,7 @@ import '../data/topics.dart';
 import '../l10n/app_language.dart';
 import '../l10n/lessons.dart';
 import '../models/topic.dart';
+import '../practice/practice_screen.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/tex.dart';
 
@@ -29,8 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Cards show each topic in the reader's language; search finds it in that language or in English.
     final results = [
       for (final t in topics)
-        if ((level == null || t.level == level) && (t.matches(query) || localizeTopic(t, lang).matches(query)))
-          localizeTopic(t, lang),
+        if ((level == null || t.level == level) && (t.matches(query) || localizeTopic(t, lang).matches(query))) localizeTopic(t, lang),
     ];
 
     return Scaffold(
@@ -55,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Expanded(
                       child: Text('RoboPhysics Lab', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900)),
                     ),
+                    const PracticeButton(),
                     const SettingsButton(),
                   ]),
                   const SizedBox(height: 6),
@@ -62,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     context.tr('home.tagline'),
                     style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: SearchBar(
@@ -111,42 +112,45 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-          for (final track in Track.values) ...() {
-            final list = results.where((t) => t.track == track).toList();
-            if (list.isEmpty) return <Widget>[];
-            return [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(hPad, 24, hPad, 10),
-                sliver: SliverToBoxAdapter(
-                  child: Row(children: [
-                    Icon(track.icon, color: theme.colorScheme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(context.tr('track.${track.name}.title'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                        Text(context.tr('track.${track.name}.subtitle'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                      ]),
+          for (final track in Track.values)
+            ...() {
+              final list = results.where((t) => t.track == track).toList();
+              if (list.isEmpty) return <Widget>[];
+              return [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(hPad, 24, hPad, 10),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(children: [
+                      Icon(track.icon, color: theme.colorScheme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(context.tr('track.${track.name}.title'),
+                              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                          Text(context.tr('track.${track.name}.subtitle'),
+                              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
+                  sliver: SliverGrid(
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 400,
+                      mainAxisExtent: 178,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
                     ),
-                  ]),
-                ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: hPad),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 400,
-                    mainAxisExtent: 178,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) => _TopicCard(topic: list[i], step: topics.indexWhere((t) => t.id == list[i].id) + 1),
-                    childCount: list.length,
+                    delegate: SliverChildBuilderDelegate(
+                      (context, i) => _TopicCard(topic: list[i], step: topics.indexWhere((t) => t.id == list[i].id) + 1),
+                      childCount: list.length,
+                    ),
                   ),
                 ),
-              ),
-            ];
-          }(),
+              ];
+            }(),
           const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ],
       ),
@@ -224,17 +228,14 @@ class _TopicCard extends StatelessWidget {
               ]),
               const SizedBox(height: 10),
               Text(topic.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 2),
               SizedBox(
                 height: 30,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: TexText(topic.formulas.first,
-                      style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary)),
+                  child: TexText(topic.formulas.first, style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.primary)),
                 ),
               ),
               const SizedBox(height: 4),
@@ -248,7 +249,8 @@ class _TopicCard extends StatelessWidget {
                 Row(children: [
                   Icon(Icons.code, size: 14, color: theme.colorScheme.tertiary),
                   const SizedBox(width: 4),
-                  Text(context.tr('home.includesCode', {'language': topic.code!.language}), style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.tertiary)),
+                  Text(context.tr('home.includesCode', {'language': topic.code!.language}),
+                      style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.tertiary)),
                 ]),
             ],
           ),

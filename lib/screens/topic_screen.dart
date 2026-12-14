@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import '../l10n/lessons.dart';
 import '../models/topic.dart';
+import '../practice/practice_screen.dart';
 import '../widgets/code_explainer.dart';
 import '../widgets/controls.dart';
 import '../widgets/settings_button.dart';
@@ -21,7 +22,7 @@ class TopicScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(topic.title),
-        actions: const [SettingsButton(), SizedBox(width: 4)],
+        actions: [PracticeButton(topicId: topic.id), const SettingsButton(), const SizedBox(width: 4)],
       ),
       body: LayoutBuilder(builder: (context, box) {
         final labWidget = LabDescription(
@@ -51,8 +52,7 @@ class TopicScreen extends StatelessWidget {
               PhoneTab(context.tr('tab.formulas'), Icons.functions, [_Header(topic), _FormulaCard(topic.formulas)]),
               PhoneTab(context.tr('tab.tryThis'), Icons.explore_outlined, [tryList]),
               PhoneTab(context.tr('tab.variables'), Icons.list_alt, [_VariableTable(topic.variables)]),
-              if (topic.assumptions.isNotEmpty)
-                PhoneTab(context.tr('tab.assumptions'), Icons.rule, [_Assumptions(topic.assumptions)]),
+              if (topic.assumptions.isNotEmpty) PhoneTab(context.tr('tab.assumptions'), Icons.rule, [_Assumptions(topic.assumptions)]),
               if (topic.realWorld != null)
                 PhoneTab(context.tr('tab.whyItMatters'), Icons.precision_manufacturing_outlined, [Text(topic.realWorld!)]),
               if (topic.code != null) PhoneTab(context.tr('tab.code'), Icons.code, [CodeExplainer(code: topic.code!)]),
@@ -74,8 +74,7 @@ class TopicScreen extends StatelessWidget {
             _Section(icon: Icons.rule, title: context.tr('topic.assumptions'), child: _Assumptions(topic.assumptions)),
           if (topic.realWorld != null)
             _Section(icon: Icons.precision_manufacturing_outlined, title: context.tr('topic.whyCare'), child: Text(topic.realWorld!)),
-          if (topic.code != null)
-            _Section(icon: Icons.code, title: context.tr('topic.code'), child: CodeExplainer(code: topic.code!)),
+          if (topic.code != null) _Section(icon: Icons.code, title: context.tr('topic.code'), child: CodeExplainer(code: topic.code!)),
         ];
 
         // Wide screens: drawing and results on the left; formulas, sliders and lesson text on the right (see LabLayout).
@@ -120,7 +119,10 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(spacing: 8, children: [
-            Chip(avatar: Icon(topic.track.icon, size: 16), label: Text(context.tr('track.${topic.track.name}.title')), visualDensity: VisualDensity.compact),
+            Chip(
+                avatar: Icon(topic.track.icon, size: 16),
+                label: Text(context.tr('track.${topic.track.name}.title')),
+                visualDensity: VisualDensity.compact),
             Chip(label: Text(context.tr('level.${topic.level}')), visualDensity: VisualDensity.compact),
           ]),
           const SizedBox(height: 6),
@@ -162,7 +164,8 @@ class _FormulaCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.tr('topic.keyFormulas'), style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 1.4, fontWeight: FontWeight.w800)),
+          Text(context.tr('topic.keyFormulas'),
+              style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 1.4, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final f in formulas)
             Padding(
@@ -189,8 +192,7 @@ class _Assumptions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(context.tr('topic.assumptionsLead'),
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(context.tr('topic.assumptionsLead'), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 8),
         for (final a in items)
           Padding(
@@ -229,8 +231,7 @@ class _VariableTable extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: TexText(symbolToTex(v.symbol),
-                        style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary)),
+                    child: TexText(symbolToTex(v.symbol), style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary)),
                   ),
                 ),
                 const SizedBox(width: 8),
