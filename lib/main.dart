@@ -4,6 +4,8 @@ import 'package:flutter/semantics.dart';
 
 import 'data/topics.dart';
 import 'l10n/app_language.dart';
+import 'practice/practice_screen.dart';
+import 'practice/practice_store.dart';
 import 'screens/home_screen.dart';
 import 'screens/topic_screen.dart';
 
@@ -16,10 +18,13 @@ void main() {
 }
 
 class RoboPhysicsLabApp extends StatefulWidget {
-  const RoboPhysicsLabApp({super.key, this.language});
+  const RoboPhysicsLabApp({super.key, this.language, this.practice});
 
   /// Start in this language instead of the link / saved / device language (used by tests).
   final AppLanguage? language;
+
+  /// The student's practice history for this visit (tests pass their own).
+  final PracticeStore? practice;
 
   @override
   State<RoboPhysicsLabApp> createState() => _RoboPhysicsLabAppState();
@@ -35,15 +40,22 @@ class _RoboPhysicsLabAppState extends State<RoboPhysicsLabApp> {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB), brightness: brightness),
       );
 
+  // Practice questions remember what the student got wrong, so it can come back first.
+  late final PracticeStore _practice = widget.practice ?? PracticeStore();
+
   @override
   void dispose() {
     _language.dispose();
+    if (widget.practice == null) _practice.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return LanguageScope(controller: _language, child: _app());
+    return LanguageScope(
+      controller: _language,
+      child: PracticeScope(store: _practice, child: _app()),
+    );
   }
 
   Widget _app() {
@@ -54,17 +66,21 @@ class _RoboPhysicsLabAppState extends State<RoboPhysicsLabApp> {
       darkTheme: _theme(Brightness.dark),
       // Every topic has its own address, e.g. https://…/#/topic/ohm, so teachers
       // can link students straight to one lab.
-      onGenerateRoute: (settings) => _topicRoute(settings.name) ?? _homeRoute(),
+      // https://…/#/practice opens the practice page directly.
+      onGenerateRoute: (settings) => _topicRoute(settings.name) ?? _practiceRoute(settings.name) ?? _homeRoute(),
       // Opening a topic link directly still puts Home underneath, so "back" works.
       onGenerateInitialRoutes: (initial) {
-        final topic = _topicRoute(initial);
-        return [_homeRoute(), if (topic != null) topic];
+        final page = _topicRoute(initial) ?? _practiceRoute(initial);
+        return [_homeRoute(), if (page != null) page];
       },
     );
   }
 
-  static Route<void> _homeRoute() =>
-      MaterialPageRoute(settings: const RouteSettings(name: '/'), builder: (_) => const HomeScreen());
+  static Route<void>? _practiceRoute(String? name) => name == '/practice'
+      ? MaterialPageRoute(settings: const RouteSettings(name: '/practice'), builder: (_) => const PracticeScreen())
+      : null;
+
+  static Route<void> _homeRoute() => MaterialPageRoute(settings: const RouteSettings(name: '/'), builder: (_) => const HomeScreen());
 
   static Route<void>? _topicRoute(String? name) {
     if (name == null || !name.startsWith('/topic/')) return null;

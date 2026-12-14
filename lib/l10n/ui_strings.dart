@@ -1,4 +1,5 @@
 import 'app_language.dart';
+import 'practice_ui_strings.dart';
 
 /// Returns [key] in [lang], falling back to English, with `{name}` placeholders filled from [args].
 String translate(String key, AppLanguage lang, [Map<String, Object> args = const {}]) {
@@ -272,4 +273,7 @@ const Map<String, Map<AppLanguage, String>> uiStrings = {
     _ko: '이 코드에 필요한 것',
   },
   'code.tips': {_id: 'Tips pemrograman', _en: 'Coding tips', _zh: '编程技巧', _ja: 'コーディングのヒント', _ms: 'Petua pengekodan', _ko: '코딩 팁'},
+
+  // Practice questions (lib/l10n/practice_ui_strings.dart).
+  ...practiceUiStrings,
 };
