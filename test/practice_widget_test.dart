@@ -183,11 +183,25 @@ void main() {
       await tester.pump();
       // One wrong try, then the worked solution.
       final input = find.byKey(const ValueKey('practice.input'));
+      final parts = find.byType(DropdownButtonFormField<double>);
       if (input.evaluate().isNotEmpty) {
         await tester.enterText(input, '123456');
+      } else if (parts.evaluate().isNotEmpty) {
+        // Build a circuit: pick the smallest part from the kit for every part.
+        for (var i = 0; i < parts.evaluate().length; i++) {
+          await tester.tap(parts.at(i));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          await tester.tap(find.textContaining(RegExp(r'^(10 Ω|1 μF)$')).last);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+        }
       } else {
         await tester.tap(find.byKey(const ValueKey('practice.choice.0')));
       }
+      // Calculations and builds have the formula calculator under the question.
+      final needsCalculator = t.kind == PracticeKind.calculation || t.kind == PracticeKind.build;
+      expect(find.byKey(const ValueKey('practice.calculator')), needsCalculator ? findsOneWidget : findsNothing, reason: t.id);
       await tester.tap(find.byKey(const ValueKey('practice.check')));
       await tester.pump();
       final reveal = find.byKey(const ValueKey('practice.showSolution'));
@@ -202,6 +216,84 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       store.dispose();
     }
+  });
+
+  testWidgets('the formula calculator works the answer out from the numbers typed in', (tester) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final t = practiceBank.firstWhere((t) => t.id == 'projectile.range');
+    final store = PracticeStore(bank: [t], random: math.Random(2));
+    addTearDown(store.dispose);
+    await tester.pumpWidget(LanguageScope(
+      controller: LanguageController(AppLanguage.en),
+      child: PracticeScope(
+        store: store,
+        child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: PracticePanel(topicId: t.topicId)))),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    final result = find.byKey(const ValueKey('practice.calc.result'));
+    expect(tester.widget<Text>(result).data, '—', reason: 'nothing typed yet');
+    // g is already filled in; type v₀ = 20 m/s and θ = 45°: R = 400 / 9.81 = 40.77 m.
+    await tester.enterText(find.byKey(const ValueKey('practice.calc.0')), '20');
+    await tester.enterText(find.byKey(const ValueKey('practice.calc.1')), '45');
+    await tester.pump();
+    expect(tester.widget<Text>(result).data, '40.77 m');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a build question: pick parts, get told what the circuit gives, and fix it', (tester) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final t = practiceBank.firstWhere((t) => t.id == 'sp.buildSeries');
+    final store = PracticeStore(bank: [t], random: math.Random(2));
+    addTearDown(store.dispose);
+    await tester.pumpWidget(LanguageScope(
+      controller: LanguageController(AppLanguage.en),
+      child: PracticeScope(
+        store: store,
+        child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: PracticePanel(topicId: t.topicId)))),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    final state = tester.state(find.byType(PracticePanel));
+    final q = t.make(math.Random((state as dynamic).debugSeed as int));
+    final a = q.answer as BuildAnswer;
+    Future<void> pick(int part, double value) async {
+      await tester.tap(find.byType(DropdownButtonFormField<double>).at(part));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final item = find.text('${num2(value)} Ω').last;
+      await tester.ensureVisible(item);
+      await tester.pump();
+      await tester.tap(item);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    // Checking before picking asks for every part.
+    await tester.tap(find.byKey(const ValueKey('practice.check')));
+    await tester.pump();
+    expect(find.text('Pick a value for every part first.'), findsOneWidget);
+
+    // Too small: two 10 Ω resistors make 20 Ω.
+    await pick(0, 10);
+    await pick(1, 10);
+    await tester.tap(find.byKey(const ValueKey('practice.check')));
+    await tester.pump();
+    expect(find.textContaining('Your circuit gives 20 Ω'), findsOneWidget);
+
+    // The example parts hit the target.
+    await pick(0, a.example![0]);
+    await pick(1, a.example![1]);
+    await tester.tap(find.byKey(const ValueKey('practice.check')));
+    await tester.pump();
+    expect(find.textContaining('Correct! Your circuit gives'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the home Practice button opens the practice page, where any module can be chosen', (tester) async {

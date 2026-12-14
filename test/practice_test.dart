@@ -5,7 +5,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:robo_physics_lab/data/topics.dart';
 import 'package:robo_physics_lab/l10n/app_language.dart';
-import 'package:robo_physics_lab/l10n/practice_strings.dart';
+import 'package:robo_physics_lab/l10n/practice_strings_extra.dart';
 import 'package:robo_physics_lab/practice/bank.dart';
 import 'package:robo_physics_lab/practice/question.dart';
 import 'package:robo_physics_lab/practice/practice_store.dart';
@@ -70,7 +70,8 @@ void main() {
         expect(topicIds, contains(q.topicId), reason: '${q.id} points at an unknown lesson');
       }
       for (final k in PracticeKind.values) {
-        expect(practiceBank.where((q) => q.kind == k).length, greaterThan(10), reason: 'few $k questions');
+        // "Build a circuit" is only for the electronics modules, so there are fewer of those.
+        expect(practiceBank.where((q) => q.kind == k).length, greaterThan(k == PracticeKind.build ? 5 : 10), reason: 'few $k questions');
       }
     });
 
@@ -105,6 +106,54 @@ void main() {
                 }
               }
               if (t.kind == PracticeKind.graph) expect(q.figure, isNotNull, reason: where);
+            case BuildAnswer a:
+              expect(t.kind, PracticeKind.build, reason: where);
+              expect(a.target.isFinite && a.target > 0, isTrue, reason: where);
+              // The example parts are real kit values and really hit the target.
+              final example = a.example!;
+              expect(example.length, a.parts.length, reason: where);
+              for (final (i, v) in example.indexed) {
+                expect(a.parts[i].options, contains(v), reason: '$where: ${a.parts[i].label} = $v is not in the kit');
+              }
+              expect(checkBuild(a, example).correct, isTrue, reason: '$where: example gives ${a.measure(example)}, target ${a.target}');
+              // Not every part choice is right (so it isn't a giveaway): try the kit's extremes.
+              final extremes = <List<double>>[[]];
+              for (final p in a.parts) {
+                final next = <List<double>>[];
+                for (final e in extremes) {
+                  next
+                    ..add([...e, p.options.first])
+                    ..add([...e, p.options.last]);
+                }
+                extremes
+                  ..clear()
+                  ..addAll(next);
+              }
+              expect(extremes.every((e) => checkBuild(a, e).correct), isFalse, reason: where);
+              expect(a.tooHigh.trim().isNotEmpty && a.tooLow.trim().isNotEmpty, isTrue, reason: where);
+          }
+        }
+      }
+    });
+
+    test('every calculation shows its formula, and that formula gives the answer', () {
+      for (final t in practiceBank.where((t) => t.kind == PracticeKind.calculation || t.kind == PracticeKind.build)) {
+        for (var seed = 0; seed < 40; seed++) {
+          final q = t.make(math.Random(seed));
+          final where = '${t.id} (seed $seed)';
+          expect(q.formulas, isNotEmpty, reason: '$where has no formula for the calculator');
+          for (final f in q.formulas) {
+            final x = f.example!;
+            expect(x.length, f.inputs.length, reason: where);
+            final got = f.compute(x);
+            expect(got.isFinite, isTrue, reason: where);
+            // A preset (like g) must be the value the question itself uses.
+            for (final (i, input) in f.inputs.indexed) {
+              if (input.preset != null) expect(input.preset, closeTo(x[i], x[i].abs() * 0.01), reason: '$where: ${input.symbol}');
+            }
+            if (q.answer case NumberAnswer a) {
+              expect(a.accepts(got), isTrue, reason: '$where: formula gives $got, answer is ${a.value}');
+            }
           }
         }
       }
@@ -123,7 +172,14 @@ void main() {
             ...switch (q.answer) {
               NumberAnswer(:final mistakes) => mistakes.map((m) => m.message),
               ChoiceAnswer(:final choices) => choices.expand((c) => [c.text, c.why]),
+              BuildAnswer a => [a.tooHigh, a.tooLow],
             },
+            // The calculator's formula and symbols are LaTeX too.
+            for (final f in q.formulas) ...[
+              '\$\$${f.tex}\$\$',
+              '\$${f.result.symbol}\$',
+              for (final i in f.inputs) '\$${i.symbol}\$',
+            ],
           ];
           for (final text in texts) {
             final rest = text.replaceAllMapped(display, (m) {
@@ -174,14 +230,14 @@ void main() {
     test('found the practice text', () => expect(english.length, greaterThan(200)));
 
     test('every practice sentence is translated', () {
-      final missing = english.where((e) => !practiceStrings.containsKey(e)).toList();
+      final missing = english.where((e) => !allPracticeStrings.containsKey(e)).toList();
       expect(missing, isEmpty, reason: '${missing.length} untranslated, e.g. ${missing.take(5).join(' | ')}');
     });
 
     test('translations keep the placeholders and the maths', () {
       final ph = RegExp(r'\{\d\}');
       final maths = RegExp(r'\$[^$]+\$');
-      for (final e in practiceStrings.entries) {
+      for (final e in allPracticeStrings.entries) {
         expect(e.value.length, practiceLanguageOrder.length, reason: e.key);
         final want = ph.allMatches(e.key).map((m) => m[0]).toSet();
         final tex = maths.allMatches(e.key).map((m) => m[0]).toSet();

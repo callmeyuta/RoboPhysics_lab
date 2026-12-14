@@ -12,6 +12,9 @@ final electronicsQuestions = <PracticeTemplate>[
       prompt: px('A {0} V supply drives current through a {1} Ω resistor. What current flows, in mA?', [num2(v), num2(res)]),
       answer: ma,
       unit: 'mA',
+      formula: Formula(
+          r'I = \dfrac{V}{R}', const Quantity('I', 'mA'), const [Quantity('V', 'V'), Quantity('R', 'Ω')], (x) => x[0] / x[1] * 1000,
+          example: [v, res]),
       mistakes: [
         Mistake(v * res * 1000, px(r'$V = IR$, so $I = V / R$: divide the voltage by the resistance.')),
         Mistake(v * res, px(r'$V = IR$, so $I = V / R$: divide the voltage by the resistance.')),
@@ -70,6 +73,9 @@ final electronicsQuestions = <PracticeTemplate>[
       prompt: px('Resistors of {0} Ω and {1} Ω are connected **in parallel**. What is the total resistance?', [num2(r1), num2(r2)]),
       answer: rt,
       unit: 'Ω',
+      formula: Formula(r'R = \dfrac{R_1 R_2}{R_1 + R_2}', const Quantity('R', 'Ω'), const [Quantity('R_1', 'Ω'), Quantity('R_2', 'Ω')],
+          (x) => x[0] * x[1] / (x[0] + x[1]),
+          example: [r1, r2]),
       mistakes: [
         Mistake(r1 + r2, px('That is the **series** total. In parallel the total is smaller than either resistor.')),
         Mistake(1 / r1 + 1 / r2, px(r'That is $1/R_\text{total}$. Flip it over to get $R_\text{total}$.')),
@@ -88,6 +94,9 @@ final electronicsQuestions = <PracticeTemplate>[
       prompt: px('A {0} V battery drives {1} Ω and {2} Ω **in series**. What current flows, in mA?', [num2(v), num2(r1), num2(r2)]),
       answer: ma,
       unit: 'mA',
+      formula: Formula(r'I = \dfrac{V}{R_1 + R_2}', const Quantity('I', 'mA'),
+          const [Quantity('V', 'V'), Quantity('R_1', 'Ω'), Quantity('R_2', 'Ω')], (x) => x[0] / (x[1] + x[2]) * 1000,
+          example: [v, r1, r2]),
       mistakes: [
         Mistake(v / (r1 * r2 / (r1 + r2)) * 1000, px('You used the parallel formula. In series the resistances simply add.')),
         Mistake(v / r1 * 1000, px('The same current goes through **both** resistors: use the total R₁ + R₂.')),
@@ -167,6 +176,9 @@ final electronicsQuestions = <PracticeTemplate>[
           [num2(r1), num2(r2), num2(vin)]),
       answer: vout,
       unit: 'V',
+      formula: Formula(r'V_\text{out} = V_\text{in}\dfrac{R_2}{R_1 + R_2}', const Quantity(r'V_\text{out}', 'V'),
+          const [Quantity(r'V_\text{in}', 'V'), Quantity('R_1', 'Ω'), Quantity('R_2', 'Ω')], (x) => x[0] * x[2] / (x[1] + x[2]),
+          example: [vin, r1, r2]),
       mistakes: [
         if (r1 != r2)
           Mistake(vin * r1 / (r1 + r2),
@@ -185,6 +197,9 @@ final electronicsQuestions = <PracticeTemplate>[
       prompt: px('An Arduino (5 V, 10-bit) reads a sensor at {0} V. What number does analogRead() return?', [num2(v)]),
       answer: reading,
       unit: '',
+      formula: Formula(r'\text{reading} = \dfrac{V}{V_\text{ref}} \times 1023', const Quantity(r'\text{reading}'),
+          const [Quantity('V', 'V'), Quantity(r'V_\text{ref}', 'V', 5)], (x) => (x[0] / x[1] * 1023).roundToDouble(),
+          example: [v, 5]),
       relTolerance: 0.005,
       mistakes: [
         Mistake(v, px('analogRead() gives a number from 0 to 1023, not volts. Scale it: V ÷ 5 × 1023.')),
@@ -223,6 +238,9 @@ final electronicsQuestions = <PracticeTemplate>[
           px('What is the time constant τ of a {0} Ω resistor with a {1} μF capacitor? Answer in milliseconds.', [num2(res), num2(cuf)]),
       answer: tauMs,
       unit: 'ms',
+      formula: Formula(
+          r'\tau = R C', const Quantity(r'\tau', 'ms'), const [Quantity('R', 'Ω'), Quantity('C', 'μF')], (x) => x[0] * x[1] / 1000,
+          example: [res, cuf]),
       mistakes: [
         Mistake(res / (cuf * 1e-6) * 1000, px(r"Multiply, don't divide: $\tau = RC$.")),
         Mistake(5 * tauMs, px(r'That is 5τ, the time to charge almost fully. The time constant itself is just $RC$.')),
@@ -241,6 +259,9 @@ final electronicsQuestions = <PracticeTemplate>[
           [num2(v), num2(n)]),
       answer: vc,
       unit: 'V',
+      formula: Formula(r'V_C = V\,(1 - e^{-t/\tau})', const Quantity('V_C', 'V'), const [Quantity('V', 'V'), Quantity(r't/\tau')],
+          (x) => x[0] * (1 - math.exp(-x[1])),
+          example: [v, n]),
       mistakes: [
         Mistake(v * math.exp(-n), px(r'That is how much is **left to go**. The capacitor has $V(1 - e^{-t/\tau})$.')),
         Mistake(v * n / 5, px('Charging is not a straight line: it is fast at first and slows down (an exponential).')),
@@ -291,6 +312,9 @@ final electronicsQuestions = <PracticeTemplate>[
           [num2(beta), num2(ibUa)]),
       answer: icMa,
       unit: 'mA',
+      formula: Formula(
+          r'I_C = \beta I_B', const Quantity('I_C', 'mA'), const [Quantity(r'\beta'), Quantity('I_B', 'μA')], (x) => x[0] * x[1] / 1000,
+          example: [beta, ibUa]),
       mistakes: [
         Mistake(ibUa / beta / 1000, px(r'The transistor **amplifies**: $I_C = \beta I_B$, bigger than the base current.')),
         Mistake(beta * ibUa, px('Watch the units: μA × β gives μA. Divide by 1000 for mA.')),
@@ -309,6 +333,9 @@ final electronicsQuestions = <PracticeTemplate>[
           [num2(vin), num2(ibMa)]),
       answer: rb,
       unit: 'Ω',
+      formula: Formula(r'R_B = \dfrac{V_\text{pin} - V_{BE}}{I_B}', const Quantity('R_B', 'Ω'),
+          const [Quantity(r'V_\text{pin}', 'V'), Quantity('V_{BE}', 'V', 0.7), Quantity('I_B', 'mA')], (x) => (x[0] - x[1]) / (x[2] / 1000),
+          example: [vin, 0.7, ibMa]),
       mistakes: [
         Mistake(vin / (ibMa / 1000), px('Subtract the 0.7 V the base–emitter junction uses before applying Ohm\'s law.')),
         Mistake((vin - 0.7) / ibMa, px('Convert mA to A first (÷ 1000).')),
@@ -344,6 +371,9 @@ final electronicsQuestions = <PracticeTemplate>[
       prompt: px('analogWrite(pin, {0}) switches a {1} V supply with PWM. What is the average voltage?', [num2(value), num2(vs)]),
       answer: avg,
       unit: 'V',
+      formula: Formula(r'V_\text{avg} = \dfrac{\text{value}}{255}\, V_s', const Quantity(r'V_\text{avg}', 'V'),
+          const [Quantity(r'\text{value}'), Quantity('V_s', 'V')], (x) => x[0] / 255 * x[1],
+          example: [value, vs]),
       mistakes: [
         Mistake(value / 100 * vs, px('analogWrite() goes from 0 to 255, not 0 to 100. Duty cycle = value ÷ 255.')),
         Mistake(value / 255, px('That is the duty cycle (a fraction). Multiply by the supply voltage.')),
@@ -392,4 +422,221 @@ final electronicsQuestions = <PracticeTemplate>[
             solution: px(
                 'Average voltage = duty cycle × supply. Fast switching plus a slow load (or a filter) gives a digital-to-analog converter.'),
           )),
+
+  // ───────────────────────────── Build a circuit ─────────────────────────────
+  // The student picks real part values; any set that hits the target is right.
+  PracticeTemplate('ohm.build', 'ohm', PracticeKind.build, (r) {
+    final v = r.pick([5.0, 9.0, 12.0]), rTrue = r.pick([100.0, 150.0, 220.0, 330.0, 470.0, 1000.0]);
+    final target = double.parse(num2(v / rTrue * 1000));
+    return buildQuestion(
+      prompt: px('**Build it:** make a circuit with a {0} V battery and one resistor that draws {1} mA.', [num2(v), num2(target)]),
+      answer: BuildAnswer(
+        layout: CircuitLayout.single,
+        supply: v,
+        parts: const [BuildPart('R', 'Ω', resistorKit)],
+        resultLabel: 'I',
+        unit: 'mA',
+        measure: (p) => v / p[0] * 1000,
+        target: target,
+        tooHigh: px(r'Too much current: pick a **bigger** resistor ($I = V/R$).'),
+        tooLow: px(r'Too little current: pick a **smaller** resistor ($I = V/R$).'),
+        example: [rTrue],
+      ),
+      formula: Formula(
+          r'R = \dfrac{V}{I}', const Quantity('R', 'Ω'), const [Quantity('V', 'V'), Quantity('I', 'mA')], (x) => x[0] / (x[1] / 1000),
+          example: [v, target]),
+      solution: steps([
+        tex(r'R = \dfrac{V}{I} = \dfrac{#0}{#1\ \text{A}} \approx #2\ \Omega', [v, target / 1000, v / (target / 1000)]),
+        px('One part that works: {0}.', ['R = ${num2(rTrue)} Ω']),
+      ]),
+    );
+  }),
+  PracticeTemplate('sp.buildSeries', 'series-parallel', PracticeKind.build, (r) {
+    final a = r.pick([100.0, 220.0, 330.0, 470.0, 680.0, 1000.0]), b = r.pick([100.0, 150.0, 220.0, 330.0, 1000.0, 2200.0]);
+    final target = a + b;
+    return buildQuestion(
+      prompt: px('**Build it:** pick two resistors that give a total of {0} Ω when they are connected **in series**.', [num2(target, 4)]),
+      answer: BuildAnswer(
+        layout: CircuitLayout.series,
+        supply: 9,
+        parts: const [BuildPart('R₁', 'Ω', resistorKit), BuildPart('R₂', 'Ω', resistorKit)],
+        resultLabel: 'R_total',
+        unit: 'Ω',
+        measure: (p) => p[0] + p[1],
+        target: target,
+        tooHigh: px(r'Too big: in series the total is $R_1 + R_2$, so pick smaller resistors.'),
+        tooLow: px(r'Too small: in series the total is $R_1 + R_2$, so pick bigger resistors.'),
+        diagnose: (p) => _near(p[0] * p[1] / (p[0] + p[1]), target) ? _worksForParallel() : null,
+        example: [a, b],
+      ),
+      formula: Formula(r'R_\text{total} = R_1 + R_2', const Quantity(r'R_\text{total}', 'Ω'),
+          const [Quantity('R_1', 'Ω'), Quantity('R_2', 'Ω')], (x) => x[0] + x[1],
+          example: [a, b]),
+      solution: steps([
+        tex(r'R_\text{total} = R_1 + R_2 = #0 + #1 = #2\ \Omega', [a, b, target]),
+        px('One pair that works: {0}. Other pairs that add up to the same total work too.', ['${num2(a)} Ω + ${num2(b)} Ω']),
+      ]),
+    );
+  }),
+  PracticeTemplate('sp.buildParallel', 'series-parallel', PracticeKind.build, (r) {
+    final a = r.pick([100.0, 220.0, 330.0, 470.0, 1000.0]), b = r.pick([100.0, 150.0, 220.0, 470.0, 680.0, 1000.0]);
+    final target = double.parse(num2(a * b / (a + b)));
+    return buildQuestion(
+      prompt: px('**Build it:** pick two resistors that give a total of {0} Ω when they are connected **in parallel**.', [num2(target)]),
+      answer: BuildAnswer(
+        layout: CircuitLayout.parallel,
+        supply: 9,
+        parts: const [BuildPart('R₁', 'Ω', resistorKit), BuildPart('R₂', 'Ω', resistorKit)],
+        resultLabel: 'R_total',
+        unit: 'Ω',
+        measure: (p) => p[0] * p[1] / (p[0] + p[1]),
+        target: target,
+        tooHigh: px('Too big: pick smaller resistors. In parallel the total is always smaller than the smallest resistor.'),
+        tooLow: px('Too small: pick bigger resistors. In parallel the total is always smaller than the smallest resistor.'),
+        diagnose: (p) => _near(p[0] + p[1], target) ? _worksForSeries() : null,
+        example: [a, b],
+      ),
+      formula: Formula(r'R_\text{total} = \dfrac{R_1 R_2}{R_1 + R_2}', const Quantity(r'R_\text{total}', 'Ω'),
+          const [Quantity('R_1', 'Ω'), Quantity('R_2', 'Ω')], (x) => x[0] * x[1] / (x[0] + x[1]),
+          example: [a, b]),
+      solution: steps([
+        tex(r'R_\text{total} = \dfrac{R_1 R_2}{R_1 + R_2} = \dfrac{#0 \times #1}{#0 + #1} = #2\ \Omega', [a, b, a * b / (a + b)]),
+        px('One pair that works: {0}.', ['${num2(a)} Ω ∥ ${num2(b)} Ω']),
+      ]),
+    );
+  }),
+  PracticeTemplate('sp.buildCurrent', 'series-parallel', PracticeKind.build, (r) {
+    final series = r.nextBool(), v = r.pick([5.0, 9.0, 12.0]);
+    final a = r.pick([100.0, 220.0, 330.0, 470.0, 1000.0]), b = r.pick([100.0, 150.0, 220.0, 470.0, 1000.0]);
+    double total(List<double> p, bool s) => s ? p[0] + p[1] : p[0] * p[1] / (p[0] + p[1]);
+    final target = double.parse(num2(v / total([a, b], series) * 1000));
+    return buildQuestion(
+      prompt: series
+          ? px('**Build it:** a {0} V battery feeds two resistors **in series**. Pick them so the battery supplies {1} mA.',
+              [num2(v), num2(target)])
+          : px('**Build it:** a {0} V battery feeds two resistors **in parallel**. Pick them so the battery supplies {1} mA.',
+              [num2(v), num2(target)]),
+      answer: BuildAnswer(
+        layout: series ? CircuitLayout.series : CircuitLayout.parallel,
+        supply: v,
+        parts: const [BuildPart('R₁', 'Ω', resistorKit), BuildPart('R₂', 'Ω', resistorKit)],
+        resultLabel: 'I',
+        unit: 'mA',
+        measure: (p) => v / total(p, series) * 1000,
+        target: target,
+        tooHigh: px('Too much current: the total resistance is too small. Pick bigger resistors.'),
+        tooLow: px('Too little current: the total resistance is too big. Pick smaller resistors.'),
+        diagnose: (p) => _near(v / total(p, !series) * 1000, target) ? (series ? _worksForParallel() : _worksForSeries()) : null,
+        example: [a, b],
+      ),
+      formula: Formula(r'R_\text{total} = \dfrac{V}{I}', const Quantity(r'R_\text{total}', 'Ω'),
+          const [Quantity('V', 'V'), Quantity('I', 'mA')], (x) => x[0] / (x[1] / 1000),
+          example: [v, target]),
+      solution: steps([
+        px('First find the total resistance the battery must see:'),
+        tex(r'R_\text{total} = \dfrac{V}{I} = \dfrac{#0}{#1\ \text{A}} \approx #2\ \Omega', [v, target / 1000, v / (target / 1000)]),
+        series ? tex(r'\text{Series: } R_1 + R_2 = R_\text{total}') : tex(r'\text{Parallel: } \dfrac{R_1 R_2}{R_1 + R_2} = R_\text{total}'),
+        px('One pair that works: {0}.', ['${num2(a)} Ω, ${num2(b)} Ω']),
+      ]),
+    );
+  }),
+  PracticeTemplate('divider.build', 'voltage-divider', PracticeKind.build, (r) {
+    final vin = r.pick([5.0, 9.0, 12.0]);
+    final r1 = r.pick([1000.0, 2200.0, 3300.0, 4700.0, 10000.0]), r2 = r.pick([1000.0, 2200.0, 4700.0, 10000.0]);
+    final target = double.parse(num2(vin * r2 / (r1 + r2)));
+    return buildQuestion(
+      prompt: px('**Build it:** make a voltage divider that turns {0} V into V_out = {1} V. V_out is across R₂, the bottom resistor.',
+          [num2(vin), num2(target)]),
+      answer: BuildAnswer(
+        layout: CircuitLayout.divider,
+        supply: vin,
+        parts: const [BuildPart('R₁', 'Ω', resistorKit), BuildPart('R₂', 'Ω', resistorKit)],
+        resultLabel: 'V_out',
+        unit: 'V',
+        measure: (p) => vin * p[1] / (p[0] + p[1]),
+        target: target,
+        tooHigh: px('V_out is too high: make R₂ smaller or R₁ bigger.'),
+        tooLow: px('V_out is too low: make R₂ bigger or R₁ smaller.'),
+        diagnose: (p) => _near(vin * p[0] / (p[0] + p[1]), target)
+            ? px('Swap them: that pair gives the target across R₁, but V_out is across the **bottom** resistor R₂.')
+            : null,
+        example: [r1, r2],
+      ),
+      formula: Formula(r'V_\text{out} = V_\text{in}\dfrac{R_2}{R_1 + R_2}', const Quantity(r'V_\text{out}', 'V'),
+          const [Quantity(r'V_\text{in}', 'V'), Quantity('R_1', 'Ω'), Quantity('R_2', 'Ω')], (x) => x[0] * x[2] / (x[1] + x[2]),
+          example: [vin, r1, r2]),
+      solution: steps([
+        tex(r'V_\text{out} = V_\text{in}\dfrac{R_2}{R_1 + R_2} = #0 \times \dfrac{#1}{#2 + #1} = #3\ \text{V}',
+            [vin, r2, r1, vin * r2 / (r1 + r2)]),
+        px('One pair that works: {0}.', ['R₁ = ${num2(r1)} Ω, R₂ = ${num2(r2)} Ω']),
+      ]),
+    );
+  }),
+  PracticeTemplate('rc.build', 'rc-circuit', PracticeKind.build, (r) {
+    final res = r.pick([1000.0, 2200.0, 4700.0, 10000.0, 22000.0, 47000.0]), cuf = r.pick([1.0, 10.0, 22.0, 47.0, 100.0]);
+    final target = double.parse(num2(res * cuf / 1000));
+    return buildQuestion(
+      prompt: px('**Build it:** pick a resistor and a capacitor so the time constant is τ = {0} ms.', [num2(target)]),
+      answer: BuildAnswer(
+        layout: CircuitLayout.rc,
+        supply: 5,
+        parts: const [BuildPart('R', 'Ω', resistorKit), BuildPart('C', 'μF', capacitorKit)],
+        resultLabel: 'τ',
+        unit: 'ms',
+        measure: (p) => p[0] * p[1] / 1000,
+        target: target,
+        tooHigh: px(r'Too slow: $\tau = RC$, so make R or C smaller.'),
+        tooLow: px(r'Too fast: $\tau = RC$, so make R or C bigger.'),
+        example: [res, cuf],
+      ),
+      formula: Formula(
+          r'\tau = R C', const Quantity(r'\tau', 'ms'), const [Quantity('R', 'Ω'), Quantity('C', 'μF')], (x) => x[0] * x[1] / 1000,
+          example: [res, cuf]),
+      solution: steps([
+        tex(r'\tau = RC = #0 \times #1\times10^{-6} = #2\ \text{ms}', [res, cuf, res * cuf / 1000]),
+        px('One pair that works: {0}. Many others give the same product RC.', ['R = ${num2(res)} Ω, C = ${num2(cuf)} μF']),
+      ]),
+    );
+  }),
+  PracticeTemplate('bjt.build', 'transistor', PracticeKind.build, (r) {
+    final vpin = r.pick([3.3, 5.0]), beta = r.pick([100.0, 150.0, 200.0]), rb = r.pick([2200.0, 4700.0, 10000.0, 22000.0, 47000.0]);
+    final target = double.parse(num2(beta * (vpin - 0.7) / rb * 1000));
+    return buildQuestion(
+      prompt: px(
+          '**Build it:** a {0} V Arduino pin drives an NPN transistor (β = {1}, V_BE = 0.7 V) that switches a motor. Pick the base resistor R_B so the collector current is {2} mA.',
+          [num2(vpin), num2(beta), num2(target)]),
+      answer: BuildAnswer(
+        layout: CircuitLayout.transistor,
+        supply: vpin,
+        parts: const [BuildPart('R_B', 'Ω', resistorKit)],
+        resultLabel: 'I_C',
+        unit: 'mA',
+        measure: (p) => beta * (vpin - 0.7) / p[0] * 1000,
+        target: target,
+        tooHigh: px('Too much collector current: a **bigger** R_B lets less base current in.'),
+        tooLow: px('Too little collector current: a **smaller** R_B lets more base current in.'),
+        diagnose: (p) => _near(beta * vpin / p[0] * 1000, target)
+            ? px(r'Remember the 0.7 V the base–emitter junction uses: $I_B = (V_\text{pin} - 0.7)/R_B$.')
+            : null,
+        example: [rb],
+      ),
+      formula: Formula(
+          r'R_B = \dfrac{\beta\,(V_\text{pin} - V_{BE})}{I_C}',
+          const Quantity('R_B', 'Ω'),
+          const [Quantity(r'\beta'), Quantity(r'V_\text{pin}', 'V'), Quantity('V_{BE}', 'V', 0.7), Quantity('I_C', 'mA')],
+          (x) => x[0] * (x[1] - x[2]) / (x[3] / 1000),
+          example: [beta, vpin, 0.7, target]),
+      solution: steps([
+        tex(r'I_B = \dfrac{I_C}{\beta} = \dfrac{#0\ \text{mA}}{#1} = #2\ \text{mA}', [target, beta, target / beta]),
+        tex(r'R_B = \dfrac{V_\text{pin} - V_{BE}}{I_B} = \dfrac{#0 - 0.7}{#1\ \text{A}} \approx #2\ \Omega',
+            [vpin, target / beta / 1000, rb]),
+      ]),
+    );
+  }),
 ];
+
+/// True when [x] is within 3 % of [target] (the same tolerance as a build answer).
+bool _near(double x, double target) => (x - target).abs() <= 0.03 * target.abs();
+
+String _worksForParallel() => px(r'That pair works for **parallel**, but these resistors are in series: the total is $R_1 + R_2$.');
+String _worksForSeries() => px(r'That pair works for **series**, but these resistors are in parallel: the total is $R_1R_2/(R_1+R_2)$.');

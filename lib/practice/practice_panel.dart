@@ -6,6 +6,8 @@ import '../data/topics.dart';
 import '../l10n/app_language.dart';
 import '../l10n/lessons.dart';
 import '../widgets/markdown_tex.dart';
+import 'circuit_view.dart';
+import 'formula_calculator.dart';
 import 'practice_store.dart';
 import 'question.dart';
 import 'sketch_view.dart';
@@ -14,6 +16,7 @@ IconData kindIcon(PracticeKind k) => switch (k) {
       PracticeKind.graph => Icons.show_chart,
       PracticeKind.calculation => Icons.calculate_outlined,
       PracticeKind.theory => Icons.lightbulb_outline,
+      PracticeKind.build => Icons.electrical_services,
     };
 
 String kindLabel(BuildContext context, PracticeKind k) => context.tr('practice.kind.${k.name}');
@@ -35,11 +38,18 @@ class _PracticePanelState extends State<PracticePanel> {
   PracticeKind? _kind;
   PracticeTemplate? _template;
   int _seed = 0;
+
+  /// The current question's random seed (tests rebuild the same question with it).
+  @visibleForTesting
+  int get debugSeed => _seed;
   AppLanguage? _builtIn;
   PracticeQuestion? _question;
 
   final _input = TextEditingController();
   int? _picked;
+
+  /// Part values picked in a build question (null = not picked yet).
+  List<double?> _parts = const [];
   final _wrongPicks = <int>{};
   final _feedback = <Feedback>[];
   int _wrongTries = 0;
@@ -93,6 +103,7 @@ class _PracticePanelState extends State<PracticePanel> {
       _question = null;
       _input.clear();
       _picked = null;
+      _parts = const [];
       _wrongPicks.clear();
       _feedback.clear();
       _wrongTries = 0;
@@ -131,6 +142,12 @@ class _PracticePanelState extends State<PracticePanel> {
           return;
         }
         f = checkNumber(a, x);
+      case BuildAnswer a:
+        if (_parts.length != a.parts.length || _parts.any((v) => v == null)) {
+          setState(() => _inputError = context.tr('practice.build.missing'));
+          return;
+        }
+        f = checkBuild(a, [for (final v in _parts) v!]);
     }
     setState(() {
       _inputError = null;
@@ -200,8 +217,14 @@ class _PracticePanelState extends State<PracticePanel> {
         const SizedBox(height: 12),
         if (q == null)
           const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
-        else
+        else ...[
           _questionCard(context, theme, q),
+          // The formula the question uses, to work it out without going back to the lesson.
+          if (q.formulas.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            FormulaCalculator(key: ValueKey('practice.calculator.$_seed'), formulas: q.formulas),
+          ],
+        ],
       ],
     );
   }
@@ -325,6 +348,39 @@ class _PracticePanelState extends State<PracticePanel> {
             if (_inputError != null) setState(() => _inputError = null);
           },
         );
+      case BuildAnswer a:
+        if (_parts.length != a.parts.length) _parts = List<double?>.filled(a.parts.length, null);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          CircuitView(answer: a, values: _parts),
+          const SizedBox(height: 10),
+          Text(context.tr('practice.build.parts'), style: theme.textTheme.labelLarge),
+          const SizedBox(height: 6),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final (i, part) in a.parts.indexed)
+              SizedBox(
+                width: 170,
+                child: DropdownButtonFormField<double>(
+                  key: ValueKey('practice.part.$i.$_seed'),
+                  initialValue: _parts[i],
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: part.label,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: [
+                    for (final v in part.options) DropdownMenuItem(value: v, child: Text('${num2(v)} ${part.unit}')),
+                  ],
+                  onChanged: locked
+                      ? null
+                      : (v) => setState(() {
+                            _parts = [..._parts]..[i] = v;
+                            _inputError = null;
+                          }),
+                ),
+              ),
+          ]),
+        ]);
       case ChoiceAnswer a:
         final hasSketches = a.choices.any((c) => c.sketch != null);
         Widget option(int i) {
