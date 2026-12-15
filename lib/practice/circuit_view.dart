@@ -18,7 +18,7 @@ class CircuitView extends StatelessWidget {
     String label(int i) {
       final p = answer.parts[i];
       final v = values[i];
-      return '${p.label} = ${v == null ? '?' : '${num2(v)} ${p.unit}'}';
+      return '${p.label} = ${v == null ? '?' : partValue(v, p.unit)}';
     }
 
     return Semantics(
@@ -182,11 +182,27 @@ class _CircuitPainter extends CustomPainter {
         canvas.drawRect(load, _wire);
         _text(canvas, 'M', load.center, size: 11);
         _line(canvas, Offset(col.dx, top - 2), Offset(col.dx, top - 8));
-        _text(canvas, '+V', Offset(col.dx + 22, top - 4), anchor: Alignment.centerLeft, color: dim);
+        _text(canvas, '+V', Offset(col.dx - 22, top - 8), anchor: Alignment.centerRight, color: dim);
+        // Flyback diode across the motor (cathode to +V). When the transistor switches off, the motor's
+        // coil keeps pushing current; the diode gives it a safe path instead of a voltage spike that kills the transistor.
+        final dx = col.dx + 34, dTop = top - 5, dBot = top + 18;
+        _line(canvas, Offset(col.dx, dTop), Offset(dx, dTop));
+        _line(canvas, Offset(col.dx, dBot), Offset(dx, dBot));
+        _line(canvas, Offset(dx, dTop), Offset(dx, dBot));
+        final dMid = (dTop + dBot) / 2;
+        canvas.drawPath(
+            Path()
+              ..moveTo(dx - 6, dMid + 4)
+              ..lineTo(dx + 6, dMid + 4)
+              ..lineTo(dx, dMid - 4)
+              ..close(),
+            _part);
+        canvas.drawLine(Offset(dx - 6, dMid - 4), Offset(dx + 6, dMid - 4), _part);
+        _text(canvas, 'D', Offset(dx + 9, dMid), anchor: Alignment.centerLeft, color: dim, size: 10);
         _line(canvas, emit, Offset(emit.dx, bottom));
         canvas.drawLine(Offset(emit.dx - 12, bottom), Offset(emit.dx + 12, bottom), _wire);
         canvas.drawLine(Offset(emit.dx - 7, bottom + 4), Offset(emit.dx + 7, bottom + 4), _wire);
-        _text(canvas, 'I_C', Offset(col.dx + 8, (col.dy + top + 18) / 2), anchor: Alignment.centerLeft, color: part, size: 11);
+        _text(canvas, 'I_C', Offset(col.dx + 8, (col.dy + top + 24) / 2), anchor: Alignment.centerLeft, color: part, size: 11);
     }
   }
 

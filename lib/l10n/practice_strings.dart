@@ -3187,12 +3187,12 @@ const Map<String, List<String>> practiceStrings = {
     "Terbalik: gear keluaran yang lebih besar berputar **lebih perlahan**. Darab dengan N₁/N₂.",
     "거꾸로입니다: 더 큰 출력 기어는 **더 느리게** 돕니다. N₁/N₂를 곱하세요.",
   ],
-  "A motor gives {0} N·m into a {1}:1 reduction gearbox (no losses). What torque comes out?": [
-    "Sebuah motor memberi {0} N·m ke gearbox reduksi {1}:1 (tanpa kerugian). Berapa torsi yang keluar?",
-    "一个电机把 {0} N·m 输入一个 {1}:1 的减速箱（无损耗）。输出力矩是多少？",
-    "モーターが {0} N·m を {1}:1 の減速ギアボックス（損失なし）に入れます。出てくるトルクは？",
-    "Sebuah motor memberikan {0} N·m ke dalam kotak gear penurunan {1}:1 (tanpa kehilangan). Berapakah tork yang keluar?",
-    "모터가 {0} N·m를 {1}:1 감속 기어박스(손실 없음)에 넣습니다. 나오는 토크는 얼마입니까?",
+  "A motor gives {0} N·m into a {1}:1 gearbox, which slows the turning down {1} times (ratio = {1}). Ignore friction (η = 100 %). What torque comes out?": [
+    "Sebuah motor memberi {0} N·m ke gearbox {1}:1, yang memperlambat putaran {1} kali (rasio = {1}). Abaikan gesekan (η = 100 %). Berapa torsi yang keluar?",
+    "一个电机把 {0} N·m 输入一个 {1}:1 的齿轮箱，它让转动慢 {1} 倍（齿数比 = {1}）。忽略摩擦（η = 100 %）。输出力矩是多少？",
+    "モーターが {0} N·m を {1}:1 のギアボックスに入れます。回転は {1} 倍遅くなります（比 = {1}）。摩擦は無視します（η = 100 %）。出てくるトルクは？",
+    "Sebuah motor memberikan {0} N·m ke dalam kotak gear {1}:1, yang memperlahankan putaran {1} kali (nisbah = {1}). Abaikan geseran (η = 100 %). Berapakah tork yang keluar?",
+    "모터가 {0} N·m를 {1}:1 기어박스에 넣습니다. 회전은 {1}배 느려집니다(비 = {1}). 마찰은 무시합니다(η = 100 %). 나오는 토크는 얼마입니까?",
   ],
   "A reduction gearbox trades speed **for** torque: the output turns slower but harder. Multiply.": [
     "Gearbox reduksi menukar kecepatan **dengan** torsi: keluaran berputar lebih lambat tetapi lebih kuat. Kalikan.",

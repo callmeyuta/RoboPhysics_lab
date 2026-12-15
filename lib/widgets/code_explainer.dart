@@ -105,8 +105,21 @@ class _CodeExplainerState extends State<CodeExplainer> {
           ),
         ),
         const SizedBox(height: 10),
-        AnimatedSwitcher(
+        // Notes differ in height: grow or shrink the box smoothly, and keep both notes pinned to the top
+        // while they cross-fade, so the text doesn't jump. The new note comes in fast, the old one leaves faster.
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
+          reverseDuration: const Duration(milliseconds: 120),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topCenter,
+            children: [...previous, if (current != null) current],
+          ),
           child: Container(
             key: ValueKey(selected),
             width: double.infinity,
@@ -132,7 +145,7 @@ class _CodeExplainerState extends State<CodeExplainer> {
                     ],
                   ),
           ),
-        ),
+        )),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

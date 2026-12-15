@@ -234,7 +234,11 @@ void main() {
     ));
     await tester.pump();
     await tester.pump();
+    // The calculator starts closed (only the formula shows), so it can't do the question for the student.
     final result = find.byKey(const ValueKey('practice.calc.result'));
+    expect(result, findsNothing, reason: 'closed until the student opens it');
+    await tester.tap(find.byKey(const ValueKey('practice.calc.open')));
+    await tester.pump();
     expect(tester.widget<Text>(result).data, '—', reason: 'nothing typed yet');
     // g is already filled in; type v₀ = 20 m/s and θ = 45°: R = 400 / 9.81 = 40.77 m.
     await tester.enterText(find.byKey(const ValueKey('practice.calc.0')), '20');

@@ -151,7 +151,7 @@ class _ProjectileLabState extends State<ProjectileLab> with SingleTickerProvider
         ChoiceRow<double>(
           label: tl('Gravity g'),
           value: g,
-          options: {for (final e in _gravities.entries) e.key: '${e.value} ${e.key}'},
+          options: {for (final e in _gravities.entries) e.key: '${e.value} ${e.key == 24.79 ? '24.8' : e.key}'},
           onChanged: (v) => _update(() => g = v),
         ),
       ],
@@ -188,9 +188,10 @@ class _ProjectilePainter extends CustomPainter {
     // Pinned curves for comparison.
     for (final p in pinned) {
       drawDashedPath(canvas, p.path(vp), strokePaint(c.textDim, 1.6));
-      final land = vp.toPx(p.range, 0);
-      drawText(canvas, '${fmt(p.v0, 0)} m/s @ ${fmt(p.angleDeg, 0)}°', land + const Offset(0, -6),
-          color: c.textDim, size: 10, anchor: Alignment.bottomCenter);
+      // Label each pinned curve above its own top point, clear of the launch angle and the landing marks.
+      final top = vp.p(p.at(math.max(0.0, p.vy / p.g)));
+      drawText(canvas, '${fmt(p.v0, 0)} m/s @ ${fmt(p.angleDeg, 0)}°', top + const Offset(0, -6),
+          color: c.textDim, size: 10, anchor: Alignment.bottomCenter, background: c.background);
     }
 
     // Current trajectory.

@@ -88,7 +88,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           label: Row(mainAxisSize: MainAxisSize.min, children: [
                             _LevelDots(level: i, size: 6),
                             const SizedBox(width: 8),
-                            Text(context.tr('level.$i')),
+                            // With the number of lessons, so a short list (e.g. 2) is expected, not a surprise.
+                            Flexible(
+                              child: Text('${context.tr('level.$i')} (${topics.where((t) => t.level == i).length})',
+                                  overflow: TextOverflow.ellipsis),
+                            ),
                           ]),
                           selected: level == i,
                           onSelected: (sel) => setState(() => level = sel ? i : null),
@@ -144,7 +148,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       mainAxisSpacing: 12,
                     ),
                     delegate: SliverChildBuilderDelegate(
-                      (context, i) => _TopicCard(topic: list[i], step: topics.indexWhere((t) => t.id == list[i].id) + 1),
+                      // Step numbers only make sense on the full path; with a filter they would jump (1, 2, 12…).
+                      (context, i) => _TopicCard(
+                          topic: list[i],
+                          step: level == null && query.trim().isEmpty ? topics.indexWhere((t) => t.id == list[i].id) + 1 : null),
                       childCount: list.length,
                     ),
                   ),
@@ -188,7 +195,9 @@ class _LevelDots extends StatelessWidget {
 class _TopicCard extends StatelessWidget {
   const _TopicCard({required this.topic, required this.step});
   final Topic topic;
-  final int step;
+
+  /// Position on the learning path, or null when the list is filtered.
+  final int? step;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +229,10 @@ class _TopicCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Flexible(
-                  child: Text('${context.tr('home.step', {'n': step})} · ${context.tr('level.${topic.level}')}',
+                  child: Text(
+                      step == null
+                          ? context.tr('level.${topic.level}')
+                          : '${context.tr('home.step', {'n': step!})} · ${context.tr('level.${topic.level}')}',
                       overflow: TextOverflow.ellipsis, style: theme.textTheme.labelMedium),
                 ),
                 const SizedBox(width: 6),

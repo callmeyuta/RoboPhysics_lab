@@ -37,11 +37,14 @@ class _DiffDriveLabState extends State<DiffDriveLab> with SingleTickerProviderSt
     final w = (vr - vl) / b;
     final straight = w.abs() < 1e-3;
     final spin = v.abs() < 1e-3 && !straight;
+    final pivot = !straight && !spin && (vl.abs() < 1e-3 || vr.abs() < 1e-3);
     final motion = straight
         ? (v.abs() < 1e-3 ? tl('Standing still') : (v > 0 ? tl('Straight ahead') : tl('Straight backwards')))
         : spin
             ? tl('Spinning in place')
-            : (w > 0 ? tl('Arc, turning left') : tl('Arc, turning right'));
+            : pivot
+                ? (w > 0 ? tl('Pivoting left on one wheel (R = b/2)') : tl('Pivoting right on one wheel (R = b/2)'))
+                : (w > 0 ? tl('Arc, turning left') : tl('Arc, turning right'));
     return LabLayout(
       // Two wheel motors: the faster wheel sounds higher, so turning is something you can hear.
       sounds: [
@@ -133,7 +136,14 @@ class _DiffDrivePainter extends CustomPainter {
       if (r.abs() < half * 3) {
         drawDashedLine(canvas, px, vp.p(icc), strokePaint(c.accent.withValues(alpha: 0.7), 1.2));
         canvas.drawCircle(vp.p(icc), 5, fillPaint(c.accent));
-        drawText(canvas, tl('ICC (turn centre)'), vp.p(icc) + const Offset(8, 4), color: c.accent, size: 11, weight: FontWeight.w700);
+        // Put the label on the far side of the turn centre, away from the robot, so the body never covers it
+        // (when pivoting on one wheel the turn centre sits right under the robot).
+        final away = vp.p(icc) - px;
+        final dir = away.distance < 1 ? const Offset(1, 0) : away / away.distance;
+        final gap = math.max(0.0, math.max(28.0, b * vp.scale) * 0.9 - away.distance) + 10;
+        drawText(canvas, tl('ICC (turn centre)'), vp.p(icc) + dir * gap, color: c.accent, size: 11, weight: FontWeight.w700,
+            background: c.background,
+            anchor: Alignment(dir.dx.abs() > dir.dy.abs() ? -dir.dx.sign : 0, dir.dx.abs() > dir.dy.abs() ? 0 : -dir.dy.sign));
       }
     }
 
@@ -158,7 +168,9 @@ class _DiffDrivePainter extends CustomPainter {
     drawArrow(canvas, right + Offset(0, wheelH), right + Offset(vr * k, wheelH), c.danger, width: 2.5, head: 8);
     canvas.restore();
 
-    drawText(canvas, tl('t = {0} s   heading = {1}°', [fmt(t, 1), fmt(rad2deg(heading - h0), 0)]), const Offset(10, 8),
+    // Heading is measured from the +x axis, like the code (which starts at heading = π/2 = 90°, facing +y).
+    final headingDeg = (rad2deg(heading) % 360 + 360) % 360;
+    drawText(canvas, tl('t = {0} s   heading = {1}°', [fmt(t, 1), fmt(headingDeg, 0)]), const Offset(10, 8),
         color: c.text, size: 12, weight: FontWeight.w700, background: c.background);
     drawText(canvas, tl('■ left wheel'), Offset(size.width - 10, 8), color: c.secondary, size: 11, anchor: Alignment.topRight);
     drawText(canvas, tl('■ right wheel'), Offset(size.width - 10, 24), color: c.danger, size: 11, anchor: Alignment.topRight);

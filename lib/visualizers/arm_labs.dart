@@ -202,7 +202,8 @@ class _InverseKinematicsLabState extends State<InverseKinematicsLab> {
         Readout(tl('θ₁ (shoulder)'), sol == null ? '—' : fmt(rad2deg(sol.$1), 1), unit: '°', color: c.primary),
         Readout(tl('θ₂ (elbow)'), sol == null ? '—' : fmt(rad2deg(sol.$2), 1), unit: '°', color: c.secondary),
         Readout(tl('D = cos θ₂'), fmt(d, 3), color: d.abs() > 1 ? c.danger : null),
-        Readout(tl('Reachable?'), sol == null ? tl('NO: |D| > 1') : tl('yes'), color: sol == null ? c.danger : c.good),
+        Readout(tl('Reachable?'), sol == null ? (d < -1 ? tl('NO: too close, D < −1') : tl('NO: too far, D > 1')) : tl('yes'),
+            color: sol == null ? c.danger : c.good),
       ],
       controls: [
         Padding(
@@ -248,13 +249,29 @@ class _IkPainter extends CustomPainter {
     final sol = solveIk(target, l1, l2, elbowUp: elbowUp);
     final other = solveIk(target, l1, l2, elbowUp: !elbowUp);
     if (sol == null) {
-      // Out of reach: stretch towards the target and show the gap.
+      // Out of reach: show the closest pose the arm can make and the gap that is left.
       final a = math.atan2(target.dy, target.dx);
-      drawTwoLinkArm(canvas, vp, c, l1, l2, a, 0, alpha: 0.45, labels: false);
-      final reach = Offset(math.cos(a), math.sin(a)) * (l1 + l2);
-      drawDashedLine(canvas, vp.p(reach), vp.p(target), strokePaint(c.danger, 2));
-      drawText(canvas, tl('Out of reach: target is outside the green workspace'), const Offset(10, 8),
-          color: c.danger, size: 12, weight: FontWeight.w700, background: c.background);
+      final tooClose = target.distance < (l1 - l2).abs();
+      if (tooClose) {
+        // Inside the hole of the workspace: fold the elbow right back (θ₂ = ±180°), which brings the tip
+        // as close to the base as it can get, |L₁ − L₂|, on the target's side.
+        final t1 = l1 >= l2 ? a : a + math.pi;
+        final t2 = elbowUp ? -math.pi : math.pi;
+        drawTwoLinkArm(canvas, vp, c, l1, l2, t1, t2, alpha: 0.45, labels: false);
+        final reach = Offset(math.cos(a), math.sin(a)) * (l1 - l2).abs();
+        drawDashedLine(canvas, vp.p(reach), vp.p(target), strokePaint(c.danger, 2));
+      } else {
+        drawTwoLinkArm(canvas, vp, c, l1, l2, a, 0, alpha: 0.45, labels: false);
+        final reach = Offset(math.cos(a), math.sin(a)) * (l1 + l2);
+        drawDashedLine(canvas, vp.p(reach), vp.p(target), strokePaint(c.danger, 2));
+      }
+      drawText(
+          canvas,
+          tooClose
+              ? tl('Out of reach: target is too close to the base (inside the hole of the green ring)')
+              : tl('Out of reach: target is outside the green workspace'),
+          const Offset(10, 8),
+          color: c.danger, size: 12, weight: FontWeight.w700, background: c.background, maxWidth: size.width - 20);
     } else {
       if (other != null) drawTwoLinkArm(canvas, vp, c, l1, l2, other.$1, other.$2, alpha: 0.18, labels: false);
       drawTwoLinkArm(canvas, vp, c, l1, l2, sol.$1, sol.$2);

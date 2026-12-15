@@ -92,7 +92,8 @@ final List<Topic> coreTopics = [
     formulas: const [
       r'x(t) = v_0 \cos\theta \cdot t',
       r'y(t) = h_0 + v_0 \sin\theta \cdot t - \tfrac{1}{2}\,g\,t^2',
-      r'R = \dfrac{v_0^2 \sin 2\theta}{g} \quad (h_0 = 0)',
+      r'T = \dfrac{2\,v_0 \sin\theta}{g}, \qquad R = \dfrac{v_0^2 \sin 2\theta}{g} \quad (h_0 = 0)',
+      r'T = \dfrac{v_0 \sin\theta + \sqrt{(v_0 \sin\theta)^2 + 2\,g\,h_0}}{g}, \qquad R = v_0 \cos\theta \cdot T \quad (\text{any } h_0)',
       r'H = h_0 + \dfrac{(v_0 \sin\theta)^2}{2g}',
     ],
     variables: const [
@@ -102,6 +103,9 @@ final List<Topic> coreTopics = [
       Variable('g', 'Gravity', 'm/s²', 'Pulls straight down; only changes the vertical velocity.'),
       Variable('R', 'Range', 'm', 'Horizontal distance travelled before landing.'),
       Variable('H', 'Maximum height', 'm', 'Top of the arc, where vertical velocity is momentarily zero.'),
+      Variable('T', 'Flight time', 's', 'Time from launch until it lands.'),
+      Variable('t', 'Time', 's', 'Time since launch.'),
+      Variable('x, y', 'Position', 'm', 'Where the ball is at time t: x across, y up from the ground.'),
     ],
     tryThis: const [
       'Pin the 45° curve, then try 30° and 60°. With h₀ = 0, complementary angles give the same range.',
@@ -138,9 +142,11 @@ final List<Topic> coreTopics = [
       Variable('f', 'Frequency', 'Hz', 'How many full waves pass a point each second.'),
       Variable('T', 'Period', 's', 'Time for one full wave to pass a point.'),
       Variable('v', 'Wave speed', 'm/s', 'How fast the pattern (and energy) travels.'),
+      Variable('k', 'Wavenumber', 'rad/m', 'How much the wave turns (in radians) over one metre: k = 2π/λ.'),
+      Variable('ω', 'Angular frequency', 'rad/s', 'How much the wave turns (in radians) each second: ω = 2πf.'),
     ],
     tryThis: const [
-      'Shrink λ and watch the waves crowd together. The speed v = fλ drops too.',
+      'Shrink λ but keep f the same: the waves crowd together and v = fλ drops. In real life it is the other way round: the material (air, water, a rope) sets v, so a higher f makes λ shorter.',
       'Change only A. The shape gets taller but the speed is unchanged.',
       'Follow the red particle: it only moves up and down while the wave moves sideways.',
       'Turn on the second wave with λ₂ close to λ. The sum shows "beats" (groups of waves).',
@@ -181,7 +187,7 @@ final List<Topic> coreTopics = [
     ],
     realWorld: 'A robot arm swinging a load behaves like a pendulum. Moving it near the natural frequency causes big unwanted swings.',
     assumptions: const [
-      'T = 2π√(L/g) is an APPROXIMATION: it uses sin θ ≈ θ, which is only true for small angles. The formula is 0.8 % too short at 20°, 4 % at 45° and 18 % at 90°. The lab simulates the exact equation θ̈ = −(g/L)·sin θ.',
+      'T = 2π√(L/g) is an APPROXIMATION: it uses sin θ ≈ θ, which is only true for small angles. The true period is longer than the formula by 0.8 % at 20°, 4 % at 45° and 18 % at 90°. The lab simulates the exact equation θ̈ = −(g/L)·sin θ.',
       'A massless string and a point-sized bob. A real bob has size, which makes the period slightly longer.',
       'No air drag or friction at the pivot, so the swing never dies down.',
     ],
@@ -196,19 +202,21 @@ final List<Topic> coreTopics = [
     title: 'Torque & levers',
     summary: 'The turning effect of a force. This is what every robot joint motor must produce.',
     formulas: const [
-      r'\tau = r\,F \sin\varphi',
+      r'\text{torque} = \text{force} \times \text{distance} \quad (\varphi = 90^\circ)',
       r'\tau = r\,F_{\perp}',
+      r'\tau = r\,F \sin\varphi',
     ],
     variables: const [
       Variable('τ', 'Torque', 'N·m', 'Turning effect about the pivot.'),
       Variable('r', 'Lever arm', 'm', 'Distance from the pivot to where the force acts.'),
       Variable('F', 'Force', 'N', 'Size of the push or pull.'),
-      Variable('φ', 'Angle', '°', 'Between the arm and the force. 90° gives maximum torque.'),
+      Variable('φ', 'Angle', '°', 'Between the arm and the force. 90° (pushing straight across) gives the most torque; 0° (pushing along the arm) gives none. sin φ is a number from 0 to 1 that says how much of the push turns the arm: sin 90° = 1, sin 30° = 0.5, sin 0° = 0.'),
+      Variable('F⊥', 'Perpendicular part of the force', 'N', 'The part of the push at right angles (90°, "perpendicular") to the arm: F⊥ = F sin φ. Only this part turns the arm.'),
     ],
     tryThis: const [
       'Set φ = 0° or 180°. Pushing along the arm produces zero torque.',
-      'Double r. Torque doubles, which is why long robot arms need strong shoulder motors.',
-      'Read "Mass this could hold": how heavy a load the joint can support at the tip.',
+      'Double r (0.5 m → 1 m). Torque doubles, which is why long robot arms need strong shoulder motors.',
+      'Read "Mass this could hold at the tip". Now make the arm longer: the torque goes up but this mass stays the same, because the load at the tip also pulls with the longer arm.',
     ],
     realWorld: 'Servo datasheets list stall torque in kg·cm. 10 kg·cm ≈ 0.98 N·m, so that servo can hold 1 kg on a 10 cm arm, or only 0.5 kg on a 20 cm arm.',
     assumptions: const [
@@ -391,9 +399,11 @@ final List<Topic> coreTopics = [
       Variable('D', 'cos θ₂', '—', 'If |D| > 1 the target is out of reach (no solution).'),
       Variable('±', 'Branch', '—', 'Two solutions usually exist: elbow-up and elbow-down.'),
       Variable('atan2', 'Two-argument arctangent', '—', 'Like atan(y/x) but returns the correct quadrant.'),
+      Variable('L₁, L₂', 'Link lengths', 'm', 'Shoulder to elbow, and elbow to gripper.'),
+      Variable('θ₁, θ₂', 'Joint angles', '°', 'θ₁: link 1 measured from the +x axis. θ₂: link 2 measured from the direction of link 1 (0° = straight). "Elbow up" in this lab means θ₂ < 0.'),
     ],
     tryThis: const [
-      'Drag the target outside the green ring. D goes above 1 and there is no solution.',
+      'Drag the target outside the green ring (D > 1), or into the hole in its middle (D < −1). Either way there is no solution.',
       'Switch between elbow up and down. Both reach the same point.',
       'Put the target on the outer edge. Both solutions merge into one (arm fully stretched).',
     ],
@@ -518,9 +528,9 @@ final List<Topic> coreTopics = [
     ],
     variables: const [
       Variable('e', 'Error', 'm', 'How far we are from where we want to be.'),
-      Variable('Kp', 'Proportional gain', '—', 'Reacts to the present error. Too high → overshoot and oscillation.'),
-      Variable('Ki', 'Integral gain', '—', 'Reacts to accumulated past error. Removes steady-state error; too high → slow wobble.'),
-      Variable('Kd', 'Derivative gain', '—', 'Reacts to how fast the error changes (predicts the future). Adds damping; amplifies sensor noise.'),
+      Variable('Kp', 'Proportional gain', 'N/m', 'Reacts to the present error. Too high → overshoot and oscillation.'),
+      Variable('Ki', 'Integral gain', 'N/(m·s)', 'Reacts to accumulated past error. Removes steady-state error; too high → slow wobble.'),
+      Variable('Kd', 'Derivative gain', 'N·s/m', 'Reacts to how fast the error changes (predicts the future). Adds damping; amplifies sensor noise.'),
       Variable('u', 'Control output', 'N', 'Command sent to the motor, limited by what the motor can deliver.'),
     ],
     tryThis: const [
@@ -531,7 +541,9 @@ final List<Topic> coreTopics = [
     ],
     realWorld: 'Line-following, balancing robots, drone attitude, arm joint position and motor speed control all use PID loops.',
     assumptions: const [
-      'A simple cart model: a mass with friction proportional to speed.',
+      'A simple cart model: a 1 kg mass with friction 1 N per m/s of speed, a ±20 N motor limit, and a 2 N load that switches on at t = 5 s. '
+          'The target is already set when the run starts, so the D-term only reacts to the cart\'s own motion. A sudden jump of the target '
+          'would make de/dt spike ("derivative kick"); many controllers avoid it by taking D from the measurement instead.',
       'The sensor is perfect and the controller runs continuously. Real controllers run at a fixed rate, the sensor is noisy (so the D-term must be filtered) and the motor has a delay.',
     ],
     keywords: const ['control', 'feedback', 'controller', 'tuning', 'pid', 'loop', 'arduino', 'motor'],

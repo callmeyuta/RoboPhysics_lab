@@ -27,6 +27,22 @@ const Map<String, Map<AppLanguage, String>> practiceUiStrings = {
     _ms: 'Kalkulator formula',
     _ko: '공식 계산기',
   },
+  'practice.calc.closedHint': {
+    _id: 'Ini rumus yang dipakai soal di atas. Coba hitung sendiri dulu, lalu buka kalkulator untuk memeriksa hitunganmu.',
+    _en: 'This is the formula the question uses. Try working it out yourself first, then open the calculator to check your sums.',
+    _zh: '这是上面题目要用的公式。先试着自己算，再打开计算器检查你的计算。',
+    _ja: '上の問題で使う公式です。まず自分で計算してみて、それから電卓を開いて確かめましょう。',
+    _ms: 'Ini formula yang digunakan oleh soalan di atas. Cuba kira sendiri dahulu, kemudian buka kalkulator untuk menyemak kiraan anda.',
+    _ko: '위 문제에 쓰이는 공식입니다. 먼저 직접 계산해 본 다음, 계산기를 열어 확인하세요.',
+  },
+  'practice.calc.open': {
+    _id: 'Buka kalkulator',
+    _en: 'Open the calculator',
+    _zh: '打开计算器',
+    _ja: '電卓を開く',
+    _ms: 'Buka kalkulator',
+    _ko: '계산기 열기',
+  },
   'practice.calc.hint': {
     _id: 'Ini rumus yang dipakai soal di atas. Ketik angka-angkanya dan hasilnya langsung dihitung.',
     _en: 'This is the formula the question uses. Type in the numbers and the result updates as you type.',
