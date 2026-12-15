@@ -363,26 +363,28 @@ final dynamicsQuestions = <PracticeTemplate>[
           [num2(n1), num2(n2), num2(rpm)]),
       answer: out,
       unit: 'rpm',
-      formula: Formula(r'n_\text{out} = n_\text{in}\,\dfrac{N_1}{N_2}', const Quantity(r'n_\text{out}', 'rpm'),
-          const [Quantity(r'n_\text{in}', 'rpm'), Quantity('N_1'), Quantity('N_2')], (x) => x[0] * x[1] / x[2],
+      formula: Formula(r'\omega_\text{out} = \omega_\text{in}\,\dfrac{N_1}{N_2}', const Quantity(r'\omega_\text{out}', 'rpm'),
+          const [Quantity(r'\omega_\text{in}', 'rpm'), Quantity('N_1'), Quantity('N_2')], (x) => x[0] * x[1] / x[2],
           example: [rpm, n1, n2]),
       mistakes: [
         Mistake(rpm * n2 / n1, px('Upside down: the bigger output gear turns **slower**. Multiply by N₁/N₂.')),
       ],
       solution: steps([
-        tex(r'n_\text{out} = n_\text{in}\dfrac{N_1}{N_2} = #0 \times \dfrac{#1}{#2} = #3\ \text{rpm}', [rpm, n1, n2, out])
+        tex(r'\omega_\text{out} = \omega_\text{in}\dfrac{N_1}{N_2} = #0 \times \dfrac{#1}{#2} = #3\ \text{rpm}', [rpm, n1, n2, out])
       ]),
     );
   }),
   PracticeTemplate('gears.torque', 'gears', PracticeKind.calculation, (r) {
     final ratio = r.pick([3.0, 4.0, 5.0, 10.0]), tin = r.pick([0.1, 0.2, 0.5]);
     return numberQuestion(
-      prompt: px('A motor gives {0} N·m into a {1}:1 reduction gearbox (no losses). What torque comes out?', [num2(tin), num2(ratio)]),
+      // Same symbols as the Gears lesson (τ, "ratio", η), so students recognise the formula.
+      prompt: px('A motor gives {0} N·m into a {1}:1 gearbox, which slows the turning down {1} times (ratio = {1}). Ignore friction (η = 100 %). What torque comes out?',
+          [num2(tin), num2(ratio)]),
       answer: tin * ratio,
       unit: 'N·m',
-      formula: Formula(r'\tau_\text{out} = G\,\tau_\text{in}', const Quantity(r'\tau_\text{out}', 'N·m'),
-          const [Quantity('G'), Quantity(r'\tau_\text{in}', 'N·m')], (x) => x[0] * x[1],
-          example: [ratio, tin]),
+      formula: Formula(r'\tau_\text{out} = \tau_\text{in} \times \text{ratio}', const Quantity(r'\tau_\text{out}', 'N·m'),
+          const [Quantity(r'\tau_\text{in}', 'N·m'), Quantity(r'\text{ratio}')], (x) => x[0] * x[1],
+          example: [tin, ratio]),
       mistakes: [
         Mistake(tin / ratio, px('A reduction gearbox trades speed **for** torque: the output turns slower but harder. Multiply.')),
       ],

@@ -72,18 +72,22 @@ class _OhmPainter extends CustomPainter {
         anchor: Alignment.bottomCenter);
     drawText(canvas, tl('dots = current flowing + → −'), const Offset(10, 8), color: c.textDim, size: 11);
 
-    // I–V graph with reference resistors.
+    // I–V graph with reference resistors. The current axis grows when the current gets big
+    // (e.g. 12 V across 10 Ω = 1200 mA), so the point you are at always stays on the graph.
+    final yMax = [200.0, 500.0, 1000.0, 1500.0].firstWhere((m) => i * 1000 <= 0.92 * m, orElse: () => 1500.0);
     final g = Graph(Rect.fromLTWH(size.width * 0.6, 30, size.width * 0.37, size.height - 66),
-        xMin: 0, xMax: 12, yMin: 0, yMax: 200);
+        xMin: 0, xMax: 12, yMin: 0, yMax: yMax);
     g.drawFrame(canvas, c, xLabel: tl('V (volts)'), yLabel: tl('I (mA)'));
-    for (final ref in const [50.0, 100.0, 500.0]) {
+    for (final ref in const [10.0, 50.0, 100.0, 500.0]) {
+      if (12 / ref * 1000 < yMax * 0.12) continue; // too flat to tell apart at this scale
+      if (ref == 10 && yMax < 1000) continue;
       g.plot(canvas, [const Offset(0, 0), Offset(12, 12 / ref * 1000)], strokePaint(c.textDim.withValues(alpha: 0.6), 1), dashed: true);
-      final end = math.min(12.0, 190 * ref / 1000);
+      final end = math.min(12.0, 0.95 * yMax * ref / 1000);
       drawText(canvas, '${fmt(ref, 0)} Ω', g.map(end, end / ref * 1000) + const Offset(-2, -2),
           color: c.textDim, size: 9, anchor: Alignment.bottomRight);
     }
     g.plot(canvas, [const Offset(0, 0), Offset(12, 12 / r * 1000)], strokePaint(c.accent, 2.6));
-    if (i * 1000 <= 200) {
+    if (i * 1000 <= yMax) {
       // Dashed guides from the operating point to both axes, so students can read V and I off the graph.
       final p = g.map(v, i * 1000);
       final guide = strokePaint(c.accent.withValues(alpha: 0.85), 1.4);
@@ -96,7 +100,7 @@ class _OhmPainter extends CustomPainter {
       canvas.drawCircle(p, 6, fillPaint(c.accent));
     }
     // Name the line by its resistance where it leaves the graph (the right edge, or the top for small R).
-    final lineEnd = math.min(12.0, 200 * r / 1000);
+    final lineEnd = math.min(12.0, yMax * r / 1000);
     final endPt = g.map(lineEnd, lineEnd / r * 1000);
     final atTop = lineEnd < 12;
     drawText(canvas, 'R = ${fmtOhms(r)}', endPt + (atTop ? const Offset(0, -4) : const Offset(-2, -6)),
@@ -174,8 +178,9 @@ class _SeriesParallelPainter extends CustomPainter {
     final l = 60.0, rt = size.width - 60, top = 60.0, bot = size.height - 40;
     final topL = Offset(l, top), bl = Offset(l, bot);
     drawBattery(canvas, bl, topL, c.text, c.primary);
-    drawText(canvas, '${fmt(v, 1)} V', Offset(l + 26, (top + bot) / 2), color: c.primary, size: 13, weight: FontWeight.w800,
-        anchor: Alignment.centerLeft, background: c.background);
+    // In parallel the battery label sits higher, so it never meets R₁'s label (which is centred lower down).
+    drawText(canvas, '${fmt(v, 1)} V', Offset(l + 26, parallel ? top + (bot - top) * 0.25 : (top + bot) / 2), color: c.primary,
+        size: 13, weight: FontWeight.w800, anchor: Alignment.centerLeft, background: c.background);
 
     if (!parallel) {
       final i = v / (r1 + r2);
@@ -189,7 +194,7 @@ class _SeriesParallelPainter extends CustomPainter {
       drawText(canvas, tl('R₂ = {0}\nV₂ = {1} V', [fmtOhms(r2), fmt(i * r2, 2)]), Offset(rt - 22, (top + bot) / 2),
           color: c.danger, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight, background: c.background);
       drawText(canvas, tl('Same current everywhere: {0}.  Voltages add up: V₁ + V₂ = V', [fmtAmps(i)]),
-          Offset((l + rt) / 2, bot + 10), color: c.textDim, size: 11, anchor: Alignment.topCenter);
+          Offset(size.width / 2, bot + 8), color: c.textDim, size: 11, anchor: Alignment.topCenter, maxWidth: size.width - 16);
     } else {
       final i1 = v / r1, i2 = v / r2;
       final x1 = l + (rt - l) * 0.55;
@@ -207,16 +212,17 @@ class _SeriesParallelPainter extends CustomPainter {
       drawCurrentDots(canvas, [b1, bl, topL, a1], main, t, c.accent);
       drawCurrentDots(canvas, [a1, b1], main * share1, t, c.accent);
       drawCurrentDots(canvas, [a1, a2, b2, b1], main * (1 - share1), t, c.accent);
-      drawText(canvas, tl('{0} % of the current', [fmt(share1 * 100, 0)]), Offset(x1 + 10, top + 12),
-          color: c.secondary, size: 11, weight: FontWeight.w700, anchor: Alignment.topLeft, background: c.background);
-      drawText(canvas, tl('{0} % of the current', [fmt((1 - share1) * 100, 0)]), Offset(rt - 10, bot - 12),
-          color: c.danger, size: 11, weight: FontWeight.w700, anchor: Alignment.bottomRight, background: c.background);
-      drawText(canvas, tl('R₁ = {0}\nI₁ = {1}', [fmtOhms(r1), fmtAmps(i1)]), Offset(x1 - 20, (top + bot) / 2),
-          color: c.secondary, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight, background: c.background);
-      drawText(canvas, tl('R₂ = {0}\nI₂ = {1}', [fmtOhms(r2), fmtAmps(i2)]), Offset(rt - 20, (top + bot) / 2),
-          color: c.danger, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight, background: c.background);
+      // One label per branch (resistor, its current and its share), each next to its own resistor, so a
+      // student can always tell which current belongs to which resistor, even on a narrow screen.
+      final mid = top + (bot - top) * 0.62;
+      drawText(canvas, '${tl('R₁ = {0}\nI₁ = {1}', [fmtOhms(r1), fmtAmps(i1)])}\n${tl('{0} % of the current', [fmt(share1 * 100, 0)])}',
+          Offset(x1 - 18, mid), color: c.secondary, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight,
+          background: c.background);
+      drawText(canvas, '${tl('R₂ = {0}\nI₂ = {1}', [fmtOhms(r2), fmtAmps(i2)])}\n${tl('{0} % of the current', [fmt((1 - share1) * 100, 0)])}',
+          Offset(rt - 18, mid), color: c.danger, size: 12, weight: FontWeight.w800, anchor: Alignment.centerRight,
+          background: c.background);
       drawText(canvas, tl('Same voltage on both ({0} V).  Currents add up: I = I₁ + I₂ = {1}', [fmt(v, 1), fmtAmps(i1 + i2)]),
-          Offset((l + rt) / 2, bot + 10), color: c.textDim, size: 11, anchor: Alignment.topCenter);
+          Offset(size.width / 2, bot + 8), color: c.textDim, size: 11, anchor: Alignment.topCenter, maxWidth: size.width - 16);
     }
     drawText(canvas, parallel ? tl('PARALLEL: the current splits') : tl('SERIES: one single path'), const Offset(10, 8),
         color: c.text, size: 13, weight: FontWeight.w800);
@@ -423,8 +429,12 @@ class _VoltageDividerLabState extends State<VoltageDividerLab> with SingleTicker
       canvas: CanvasBox(painter: _DividerPainter(vin, r1, r2, load ? rl : null, clock, c)),
       readouts: [
         Readout('V_out', fmt(vout, 2), unit: 'V', color: c.accent),
-        Readout(tl('Fraction R₂/(R₁+R₂)'), '${fmt(ideal / math.max(vin, 1e-9) * 100, 0)} %'),
+        Readout(load ? tl('Fraction R₂/(R₁+R₂) without the load') : tl('Fraction R₂/(R₁+R₂)'),
+            '${fmt(r2 / (r1 + r2) * 100, 0)} %'),
+        // With a load, R₂ and the load share the bottom half (R₂ ∥ R_L), so the real fraction is smaller.
+        if (load) Readout(tl('Fraction with the load'), '${fmt(r2eff / (r1 + r2eff) * 100, 0)} %', color: c.accent),
         if (load) Readout(tl('Drop caused by the load'), fmt(ideal - vout, 2), unit: 'V', color: c.danger),
+        Readout(tl('Current through R₁'), fmtAmps(vin / (r1 + r2eff))),
         Readout(tl('Arduino analogRead()'), vout <= 5 ? '${(vout / 5 * 1023).round()}' : tl('over 5 V!'),
             color: vout <= 5 ? c.good : c.danger),
       ],

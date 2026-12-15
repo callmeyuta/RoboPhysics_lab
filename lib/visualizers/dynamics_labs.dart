@@ -89,7 +89,7 @@ class _GearsPainter extends CustomPainter {
   final SimClock clock;
   final VizColors c;
 
-  void _gear(Canvas canvas, Offset center, int n, double m, double phase, Color color, String label) {
+  void _gear(Canvas canvas, Offset center, int n, double m, double phase, Color color) {
     final p = gearPath(center, n, m, phase);
     canvas.drawPath(p, fillPaint(color.withValues(alpha: 0.22)));
     canvas.drawPath(p, strokePaint(color, 2));
@@ -97,21 +97,28 @@ class _GearsPainter extends CustomPainter {
     final marker = center + Offset(math.cos(phase), math.sin(phase)) * (n * m / 2 * 0.8);
     canvas.drawLine(center, marker, strokePaint(color, 3));
     canvas.drawCircle(marker, 5, fillPaint(c.accent));
-    drawText(canvas, label, center + Offset(0, n * m / 2 + m + 8), color: color, size: 12, weight: FontWeight.w800,
-        anchor: Alignment.topCenter);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final m = math.min(size.width * 0.84 / (n1 + n2 + 4), (size.height - 70) / (math.max(n1, n2) + 2));
+    // Leave room for the caption at the top and one row of labels underneath the gears.
+    final m = math.min(size.width * 0.84 / (n1 + n2 + 4), (size.height - 96) / (math.max(n1, n2) + 2));
     final r1 = n1 * m / 2, r2 = n2 * m / 2;
+    final rMax = math.max(n1, n2) * m / 2 + m; // outer (tooth tip) radius of the bigger gear
     final totalW = 2 * r1 + 2 * r2;
-    final c1 = Offset((size.width - totalW) / 2 + r1, size.height * 0.46);
+    final c1 = Offset((size.width - totalW) / 2 + r1, 32 + rMax);
     final c2 = c1 + Offset(r1 + r2, 0);
     final a1 = clock.time * rpm / 60 * 2 * math.pi;
     final a2 = math.pi + math.pi / n2 - a1 * n1 / n2;
-    _gear(canvas, c1, n1, m, a1, c.primary, tl('Driver: {0} teeth · {1} rpm', [n1, fmt(rpm, 0)]));
-    _gear(canvas, c2, n2, m, a2, c.secondary, tl('Driven: {0} teeth · {1} rpm', [n2, fmt(rpm * n1 / n2, 1)]));
+    _gear(canvas, c1, n1, m, a1, c.primary);
+    _gear(canvas, c2, n2, m, a2, c.secondary);
+    // Both labels on one row below the gears: the driver's reads leftwards from where the gears meet,
+    // the driven one's rightwards, so neither lies on top of the other gear's teeth.
+    final labelY = c1.dy + rMax + 8;
+    drawText(canvas, tl('Driver: {0} teeth · {1} rpm', [n1, fmt(rpm, 0)]), Offset(c1.dx + r1 - 6, labelY), color: c.primary,
+        size: 12, weight: FontWeight.w800, anchor: Alignment.topRight);
+    drawText(canvas, tl('Driven: {0} teeth · {1} rpm', [n2, fmt(rpm * n1 / n2, 1)]), Offset(c2.dx - r2 + 6, labelY),
+        color: c.secondary, size: 12, weight: FontWeight.w800, anchor: Alignment.topLeft);
     drawText(canvas, n2 > n1 ? tl('Big output gear: slower but stronger (more torque)')
         : (n2 < n1 ? tl('Small output gear: faster but weaker') : tl('Equal gears: same speed, opposite direction')),
         const Offset(10, 8), color: c.text, size: 13, weight: FontWeight.w800);

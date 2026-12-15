@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'common.dart';
 import '../l10n/tr.dart';
@@ -89,11 +90,86 @@ class Orbit3DBox extends StatefulWidget {
   State<Orbit3DBox> createState() => _Orbit3DBoxState();
 }
 
-class _Orbit3DBoxState extends State<Orbit3DBox> with SingleTickerProviderStateMixin {
+class _Orbit3DBoxState extends State<Orbit3DBox> with TickerProviderStateMixin {
   late View3D view = widget.initial;
-  late final AnimationController _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))
-    ..addListener(() => setState(() => view = _lerp(_from, _to, Curves.easeInOut.transform(_anim.value))));
+
+  /// Turning to a preset view: a strong ease-in-out, since the camera moves across the screen.
+  static const _turnCurve = Cubic(0.77, 0, 0.175, 1);
+  late final AnimationController _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 350))
+    ..addListener(() => setState(() => view = _lerp(_from, _to, _turnCurve.transform(_anim.value))));
   View3D _from = View3D.angled, _to = View3D.angled;
+
+  // How far the camera may tilt. Dragging past a limit gives way less and less (rubber band),
+  // and on release the view springs back inside.
+  static const _minPitch = -10.0, _maxPitch = 90.0, _stretch = 18.0;
+
+  /// The pitch the finger asks for while dragging; the view shows it with rubber-banding applied.
+  double _rawPitch = 0;
+
+  // After a flick the model keeps turning and slows down, like a real object (degrees per second).
+  late final Ticker _momentum = createTicker(_tickMomentum);
+  Duration _lastTick = Duration.zero;
+  double _vYaw = 0, _vPitch = 0;
+
+  bool get _reduceMotion => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  static double _rubber(double p) {
+    if (p > _maxPitch) return _maxPitch + _stretch * (1 - 1 / ((p - _maxPitch) / (2 * _stretch) + 1));
+    if (p < _minPitch) return _minPitch - _stretch * (1 - 1 / ((_minPitch - p) / (2 * _stretch) + 1));
+    return p;
+  }
+
+  void _stopMotion() {
+    _anim.stop();
+    if (_momentum.isActive) _momentum.stop();
+    _vYaw = _vPitch = 0;
+  }
+
+  void _dragStart(DragStartDetails _) {
+    _stopMotion();
+    _rawPitch = view.pitchDeg;
+  }
+
+  void _dragUpdate(DragUpdateDetails d) {
+    _rawPitch += d.delta.dy * 0.5;
+    setState(() => view = View3D(view.yawDeg - d.delta.dx * 0.5, _rubber(_rawPitch)));
+  }
+
+  void _dragEnd(DragEndDetails d) {
+    final over = view.pitchDeg < _minPitch || view.pitchDeg > _maxPitch;
+    if (_reduceMotion) {
+      // No coasting and no spring: settle inside the limits at once.
+      if (over) setState(() => view = View3D(view.yawDeg, view.pitchDeg.clamp(_minPitch, _maxPitch)));
+      return;
+    }
+    final v = d.velocity.pixelsPerSecond;
+    _vYaw = -v.dx * 0.5;
+    _vPitch = over ? 0 : v.dy * 0.5;
+    if (_vYaw.abs() < 20 && _vPitch.abs() < 20 && !over) return; // a slow release just stops
+    _lastTick = Duration.zero;
+    _momentum.start();
+  }
+
+  void _tickMomentum(Duration elapsed) {
+    final dt = ((elapsed - _lastTick).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _lastTick = elapsed;
+    if (dt == 0) return;
+    final decay = math.exp(-5 * dt); // friction: most of the speed is gone after ~0.5 s
+    var pitch = view.pitchDeg + _vPitch * dt;
+    final yaw = view.yawDeg + _vYaw * dt;
+    _vYaw *= decay;
+    final over = pitch < _minPitch ? pitch - _minPitch : (pitch > _maxPitch ? pitch - _maxPitch : 0.0);
+    if (over != 0) {
+      // Past a limit: a stiff spring pulls the view back, with a little damping so it doesn't wobble.
+      _vPitch += (-160 * over - 24 * _vPitch) * dt;
+    } else {
+      _vPitch *= decay;
+    }
+    final settled = _vYaw.abs() < 3 && _vPitch.abs() < 3 && over.abs() < 0.3;
+    if (settled) pitch = pitch.clamp(_minPitch, _maxPitch);
+    setState(() => view = View3D(yaw, pitch));
+    if (settled) _stopMotion();
+  }
 
   static View3D _lerp(View3D a, View3D b, double t) {
     // Turn the short way round.
@@ -103,6 +179,11 @@ class _Orbit3DBoxState extends State<Orbit3DBox> with SingleTickerProviderStateM
   }
 
   void _goTo(View3D target) {
+    _stopMotion();
+    if (_reduceMotion) {
+      setState(() => view = target);
+      return;
+    }
     _from = view;
     _to = target;
     _anim.forward(from: 0);
@@ -110,6 +191,7 @@ class _Orbit3DBoxState extends State<Orbit3DBox> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _momentum.dispose();
     _anim.dispose();
     super.dispose();
   }
@@ -133,11 +215,9 @@ class _Orbit3DBoxState extends State<Orbit3DBox> with SingleTickerProviderStateM
               child: ColoredBox(
                 color: c.background,
                 child: GestureDetector(
-                  onPanUpdate: (d) => setState(() {
-                    _anim.stop();
-                    view =
-                        View3D(view.yawDeg - d.delta.dx * 0.5, (view.pitchDeg + d.delta.dy * 0.5).clamp(-10.0, 90.0));
-                  }),
+                  onPanStart: _dragStart,
+                  onPanUpdate: _dragUpdate,
+                  onPanEnd: _dragEnd,
                   child: CustomPaint(painter: widget.painter(view), child: const SizedBox.expand()),
                 ),
               ),

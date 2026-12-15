@@ -194,13 +194,21 @@ const Map<String, List<String>> practiceStringsExtra = {
     r'Satu pasangan yang sesuai: {0}. Banyak pasangan lain memberikan hasil darab RC yang sama.',
     r'가능한 조합의 예: {0}. 곱 RC가 같은 다른 조합도 많습니다.',
   ],
-  r'**Build it:** a {0} V Arduino pin drives an NPN transistor (β = {1}, V_BE = 0.7 V) that switches a motor. Pick the base resistor R_B so the collector current is {2} mA.':
+  r'**Build it:** a {0} V Arduino pin drives an NPN transistor (β = {1}, V_BE = 0.7 V) that switches a motor drawing {2} mA. Find the **largest** base resistor R_B that still gives just enough base current for {2} mA.':
       [
-    r'**Rakit:** pin Arduino {0} V menggerakkan transistor NPN (β = {1}, V_BE = 0,7 V) yang menyalakan motor. Pilih resistor basis R_B agar arus kolektornya {2} mA.',
-    r'**动手搭：** 一个 {0} V 的 Arduino 引脚驱动一个 NPN 三极管（β = {1}，V_BE = 0.7 V）来开关电机。选择基极电阻 R_B，使集电极电流为 {2} mA。',
-    r'**つくってみよう：** {0} V の Arduino のピンで NPN トランジスタ（β = {1}、V_BE = 0.7 V）を動かし、モーターをスイッチします。コレクタ電流が {2} mA になるようにベース抵抗 R_B を選びましょう。',
-    r'**Bina:** pin Arduino {0} V memacu transistor NPN (β = {1}, V_BE = 0.7 V) yang menghidupkan motor. Pilih perintang tapak R_B supaya arus pengumpul ialah {2} mA.',
-    r'**만들어 보기:** {0} V 아두이노 핀이 모터를 켜고 끄는 NPN 트랜지스터(β = {1}, V_BE = 0.7 V)를 구동합니다. 컬렉터 전류가 {2} mA가 되도록 베이스 저항 R_B를 고르세요.',
+    r'**Rakit:** pin Arduino {0} V menggerakkan transistor NPN (β = {1}, V_BE = 0,7 V) yang menyalakan motor yang menarik {2} mA. Cari resistor basis R_B **terbesar** yang masih memberi arus basis cukup untuk {2} mA.',
+    r'**动手搭：** 一个 {0} V 的 Arduino 引脚驱动一个 NPN 三极管（β = {1}，V_BE = 0.7 V）来开关一个电流为 {2} mA 的电机。求仍能为 {2} mA 提供足够基极电流的**最大**基极电阻 R_B。',
+    r'**つくってみよう：** {0} V の Arduino のピンで NPN トランジスタ（β = {1}、V_BE = 0.7 V）を動かし、{2} mA 流れるモーターをスイッチします。{2} mA にちょうど足りるベース電流が流れる、**いちばん大きい**ベース抵抗 R_B を求めましょう。',
+    r'**Bina:** pin Arduino {0} V memacu transistor NPN (β = {1}, V_BE = 0.7 V) yang menghidupkan motor yang menarik {2} mA. Cari perintang tapak R_B **terbesar** yang masih memberi arus tapak yang cukup untuk {2} mA.',
+    r'**만들어 보기:** {0} V 아두이노 핀이 {2} mA를 쓰는 모터를 켜고 끄는 NPN 트랜지스터(β = {1}, V_BE = 0.7 V)를 구동합니다. {2} mA에 겨우 충분한 베이스 전류를 주는 **가장 큰** 베이스 저항 R_B를 구하세요.',
+  ],
+  r'This R_B only just turns the transistor on. A real switch should be fully on (saturated), so engineers pick an R_B about 5–10× smaller to give extra base current, e.g. {0} Ω or less. The diode D across the motor protects the transistor when it switches off.':
+      [
+    r'R_B ini baru pas menyalakan transistor. Saklar sungguhan harus menyala penuh (saturasi), jadi insinyur memilih R_B sekitar 5–10× lebih kecil untuk arus basis tambahan, misalnya {0} Ω atau kurang. Dioda D di seberang motor melindungi transistor saat dimatikan.',
+    r'这个 R_B 只是刚好让三极管导通。真正的开关应该完全导通（饱和），所以工程师会选小 5–10 倍左右的 R_B 来多给基极电流，例如 {0} Ω 或更小。电机两端的二极管 D 在三极管关断时保护它。',
+    r'この R_B ではトランジスタがぎりぎりオンになるだけです。本物のスイッチは完全にオン（飽和）にするべきなので、エンジニアは R_B を 5〜10 倍ほど小さくしてベース電流に余裕を持たせます（例：{0} Ω 以下）。モーターに並列のダイオード D は、オフにしたときにトランジスタを守ります。',
+    r'R_B ini hanya cukup-cukup menghidupkan transistor. Suis sebenar patut hidup sepenuhnya (tepu), jadi jurutera memilih R_B kira-kira 5–10× lebih kecil untuk arus tapak tambahan, contohnya {0} Ω atau kurang. Diod D merentasi motor melindungi transistor apabila ia dimatikan.',
+    r'이 R_B는 트랜지스터를 겨우 켤 뿐입니다. 실제 스위치는 완전히 켜져야(포화) 하므로, 엔지니어는 베이스 전류에 여유를 주려고 R_B를 5~10배쯤 작게 고릅니다(예: {0} Ω 이하). 모터 양단의 다이오드 D는 트랜지스터가 꺼질 때 트랜지스터를 보호합니다.',
   ],
   r'Too much collector current: a **bigger** R_B lets less base current in.': [
     r'Arus kolektor terlalu besar: R_B yang **lebih besar** membuat arus basis lebih kecil.',

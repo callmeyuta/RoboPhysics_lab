@@ -141,7 +141,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
             ),
           ),
         ]),
-        if (store.totalTries > 0) ...[
+        // The visit's overall score only on the mix page: on one module it would count other modules' answers
+        // (that module's own progress is shown in the panel's mastery line).
+        if (_topic == null && store.totalTries > 0) ...[
           const SizedBox(height: 8),
           Text(
             context.tr('practice.stats', {'right': store.totalFirstTryRight, 'tried': store.totalTries}),
@@ -203,7 +205,7 @@ class _ModuleList extends StatelessWidget {
     final theme = Theme.of(context);
     final weak = store.weakTopics().toSet();
 
-    Widget tile(String? id, String title, {Widget? leading}) {
+    Widget tile(String? id, String title, {Widget? leading, int? level}) {
       final tried = id != null && store.triedTopic(id);
       return ListTile(
         key: ValueKey('practice.module.${id ?? 'mix'}'),
@@ -213,6 +215,8 @@ class _ModuleList extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         leading: leading,
         title: Text(title),
+        // The level, so a student can pick modules for their year.
+        subtitle: level == null ? null : Text(context.tr('level.$level'), style: theme.textTheme.labelSmall),
         trailing: id == null
             ? null
             : Row(mainAxisSize: MainAxisSize.min, children: [
@@ -253,7 +257,7 @@ class _ModuleList extends StatelessWidget {
                   ),
                 ]),
               ),
-              for (final t in list) tile(t.id, localizeTopic(t, context.lang).title),
+              for (final t in list) tile(t.id, localizeTopic(t, context.lang).title, level: t.level),
             ];
           }(),
       ],

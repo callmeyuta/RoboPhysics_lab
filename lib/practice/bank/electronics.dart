@@ -603,7 +603,7 @@ final electronicsQuestions = <PracticeTemplate>[
     final target = double.parse(num2(beta * (vpin - 0.7) / rb * 1000));
     return buildQuestion(
       prompt: px(
-          '**Build it:** a {0} V Arduino pin drives an NPN transistor (β = {1}, V_BE = 0.7 V) that switches a motor. Pick the base resistor R_B so the collector current is {2} mA.',
+          '**Build it:** a {0} V Arduino pin drives an NPN transistor (β = {1}, V_BE = 0.7 V) that switches a motor drawing {2} mA. Find the **largest** base resistor R_B that still gives just enough base current for {2} mA.',
           [num2(vpin), num2(beta), num2(target)]),
       answer: BuildAnswer(
         layout: CircuitLayout.transistor,
@@ -630,6 +630,8 @@ final electronicsQuestions = <PracticeTemplate>[
         tex(r'I_B = \dfrac{I_C}{\beta} = \dfrac{#0\ \text{mA}}{#1} = #2\ \text{mA}', [target, beta, target / beta]),
         tex(r'R_B = \dfrac{V_\text{pin} - V_{BE}}{I_B} = \dfrac{#0 - 0.7}{#1\ \text{A}} \approx #2\ \Omega',
             [vpin, target / beta / 1000, rb]),
+        px('This R_B only just turns the transistor on. A real switch should be fully on (saturated), so engineers pick an R_B about 5–10× smaller to give extra base current, e.g. {0} Ω or less. The diode D across the motor protects the transistor when it switches off.',
+            [num2(rb / 10)]),
       ]),
     );
   }),

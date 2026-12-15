@@ -81,7 +81,9 @@ class _PendulumLabState extends State<PendulumLab> with SingleTickerProviderStat
     final c = VizColors.of(context);
     final exact = PendulumExact(length, g, theta0);
     final approx = smallAnglePeriod(length, g);
-    final error = (exact.period - approx) / exact.period * 100;
+    // How much longer the true period is than the formula's, measured against the formula, the same way
+    // the lesson text says it ("18 % at 90°").
+    final error = (exact.period - approx) / approx * 100;
     return LabLayout(
       // Air rushing past the bob: loudest at the bottom of the swing (fastest), silent at each end.
       sounds: [
@@ -96,7 +98,7 @@ class _PendulumLabState extends State<PendulumLab> with SingleTickerProviderStat
       readouts: [
         Readout(tl('Formula T = 2π√(L/g)'), fmt(approx, 3), unit: 's', color: c.secondary),
         Readout(tl('True period'), fmt(exact.period, 3), unit: 's', color: c.primary),
-        Readout(tl('Formula is off by'), '${fmt(error, error < 1 ? 2 : 1)} %', color: error > 2 ? c.danger : c.good),
+        Readout(tl('True period is longer by'), '${fmt(error, error < 1 ? 2 : 1)} %', color: error > 2 ? c.danger : c.good),
         Readout(tl('Effect of mass on T'), tl('none'), color: c.good),
       ],
       controls: [
@@ -109,7 +111,7 @@ class _PendulumLabState extends State<PendulumLab> with SingleTickerProviderStat
         ChoiceRow<double>(
           label: tl('Gravity g'),
           value: g,
-          options: {9.81: tl('Earth'), 3.71: tl('Mars'), 1.62: tl('Moon'), 24.79: tl('Jupiter')},
+          options: {9.81: '${tl('Earth')} 9.81', 3.71: '${tl('Mars')} 3.71', 1.62: '${tl('Moon')} 1.62', 24.79: '${tl('Jupiter')} 24.8'},
           onChanged: (v) => _update(() => g = v),
         ),
         ToggleRow(
@@ -173,7 +175,9 @@ class _PendulumPainter extends CustomPainter {
     canvas.drawCircle(bob, r, fillPaint(c.primary));
     canvas.drawCircle(bob, r, strokePaint(c.background, 1.5));
     drawText(canvas, 'θ = ${fmt(rad2deg(th), 0)}°', pivot + const Offset(10, 18), color: c.accent, size: 12, weight: FontWeight.w700);
-    drawText(canvas, 'L = ${fmt(p.length, 2)} m', pivot + Offset(-8, lenPx / 2), color: c.textDim, size: 11, anchor: Alignment.centerRight);
+    // On the ceiling, left of the pivot: the string, arc and ghost bob never pass through here.
+    drawText(canvas, 'L = ${fmt(p.length, 2)} m', pivot + const Offset(-56, -4), color: c.textDim, size: 11,
+        anchor: Alignment.bottomRight);
 
     // θ(t) graph for the last 6 seconds: real (solid) and formula (dashed).
     final rect = Rect.fromLTWH(size.width * 0.6, size.height * 0.16, size.width * 0.37, size.height * 0.66);

@@ -138,6 +138,13 @@ class Formula {
 /// How a "build a circuit" question is drawn.
 enum CircuitLayout { single, series, parallel, divider, rc, transistor }
 
+/// A part's value the way it is printed on real parts and in shops: 10 kΩ, not 10000 Ω.
+String partValue(double v, String unit) {
+  if (unit == 'Ω' && v >= 1e6) return '${num2(v / 1e6)} MΩ';
+  if (unit == 'Ω' && v >= 1000) return '${num2(v / 1000)} kΩ';
+  return '${num2(v)} $unit';
+}
+
 /// A part the student picks a value for, from a kit of real values.
 class BuildPart {
   const BuildPart(this.label, this.unit, this.options);

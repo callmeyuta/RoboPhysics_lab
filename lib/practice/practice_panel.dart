@@ -51,7 +51,9 @@ class _PracticePanelState extends State<PracticePanel> {
   /// Part values picked in a build question (null = not picked yet).
   List<double?> _parts = const [];
   final _wrongPicks = <int>{};
-  final _feedback = <Feedback>[];
+  /// Each check, kept as "how to work out its feedback" rather than the finished text, so the message
+  /// follows the language if the student switches it after answering.
+  final _feedback = <Feedback Function(PracticeQuestion)>[];
   int _wrongTries = 0;
   bool _solved = false;
   bool _showSolution = false;
@@ -126,32 +128,35 @@ class _PracticePanelState extends State<PracticePanel> {
   }
 
   void _check(PracticeQuestion q) {
-    final Feedback f;
+    final Feedback Function(PracticeQuestion) check;
     switch (q.answer) {
-      case ChoiceAnswer a:
+      case ChoiceAnswer _:
         if (_picked == null) {
           setState(() => _inputError = context.tr('practice.pick'));
           return;
         }
-        f = checkChoice(a, _picked!);
-        if (!f.correct) _wrongPicks.add(_picked!);
-      case NumberAnswer a:
+        final pick = _picked!;
+        check = (q) => checkChoice(q.answer as ChoiceAnswer, pick);
+      case NumberAnswer _:
         final x = parseAnswer(_input.text);
         if (x == null) {
           setState(() => _inputError = context.tr('practice.invalid'));
           return;
         }
-        f = checkNumber(a, x);
+        check = (q) => checkNumber(q.answer as NumberAnswer, x);
       case BuildAnswer a:
         if (_parts.length != a.parts.length || _parts.any((v) => v == null)) {
           setState(() => _inputError = context.tr('practice.build.missing'));
           return;
         }
-        f = checkBuild(a, [for (final v in _parts) v!]);
+        final parts = [for (final v in _parts) v!];
+        check = (q) => checkBuild(q.answer as BuildAnswer, parts);
     }
+    final f = check(q);
+    if (q.answer is ChoiceAnswer && !f.correct) _wrongPicks.add(_picked!);
     setState(() {
       _inputError = null;
-      _feedback.add(f);
+      _feedback.add(check);
       if (f.correct) {
         _solved = true;
         if (!_recorded) {
@@ -232,7 +237,7 @@ class _PracticePanelState extends State<PracticePanel> {
   Widget _questionCard(BuildContext context, ThemeData theme, PracticeQuestion q) {
     final t = _template!;
     final topic = topics.where((x) => x.id == t.topicId).firstOrNull;
-    final last = _feedback.lastOrNull;
+    final last = _feedback.lastOrNull?.call(q);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -369,7 +374,7 @@ class _PracticePanelState extends State<PracticePanel> {
                     isDense: true,
                   ),
                   items: [
-                    for (final v in part.options) DropdownMenuItem(value: v, child: Text('${num2(v)} ${part.unit}')),
+                    for (final v in part.options) DropdownMenuItem(value: v, child: Text(partValue(v, part.unit))),
                   ],
                   onChanged: locked
                       ? null
@@ -400,12 +405,18 @@ class _PracticePanelState extends State<PracticePanel> {
             key: ValueKey('practice.choice.$i'),
             borderRadius: BorderRadius.circular(12),
             onTap: locked || wrong ? null : () => setState(() => _picked = i),
-            child: Container(
-              padding: const EdgeInsets.all(10),
+            // The thicker border eats into the padding by the same amount, so the answer text never shifts,
+            // and the colours ease in over 150 ms so the result reads as a change, not a flicker.
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.ease,
+              padding: EdgeInsets.all(selected || right || wrong ? 9 : 10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: color, width: selected || right || wrong ? 2 : 1),
-                color: selected ? theme.colorScheme.primaryContainer.withValues(alpha: 0.35) : null,
+                color: selected
+                    ? theme.colorScheme.primaryContainer.withValues(alpha: 0.35)
+                    : theme.colorScheme.primaryContainer.withValues(alpha: 0),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

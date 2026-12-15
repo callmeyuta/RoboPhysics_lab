@@ -68,6 +68,9 @@ class VizColors {
 /// so only the canvas redraws each frame.
 class SimClock extends ChangeNotifier {
   SimClock(TickerProvider vsync) {
+    // With "reduce motion" switched on (the system setting, or prefers-reduced-motion in the browser)
+    // labs open paused: the moving drawing is the lesson, so it stays, but the student starts it.
+    runningState.value = !WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
     _ticker = vsync.createTicker(_onTick)..start();
   }
 
@@ -76,7 +79,12 @@ class SimClock extends ChangeNotifier {
 
   /// Simulated seconds since the last reset.
   double time = 0;
-  bool running = true;
+
+  /// Playing or paused, on its own so the play/pause button rebuilds only when that changes,
+  /// not on every animation frame.
+  final ValueNotifier<bool> runningState = ValueNotifier(true);
+  bool get running => runningState.value;
+  set running(bool v) => runningState.value = v;
 
   void _onTick(Duration elapsed) {
     final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, 0.05);
@@ -99,6 +107,7 @@ class SimClock extends ChangeNotifier {
   @override
   void dispose() {
     _ticker.dispose();
+    runningState.dispose();
     super.dispose();
   }
 }
@@ -226,11 +235,15 @@ void drawText(
   FontWeight weight = FontWeight.w500,
   Alignment anchor = Alignment.topLeft,
   Color? background,
+  /// Wrap onto more lines (centred) instead of running past this width.
+  double? maxWidth,
 }) {
   final tp = TextPainter(
     text: TextSpan(text: text, style: TextStyle(color: color, fontSize: size, fontWeight: weight)),
     textDirection: TextDirection.ltr,
-  )..layout();
+    textAlign: maxWidth == null ? TextAlign.start : TextAlign.center,
+    textWidthBasis: TextWidthBasis.longestLine,
+  )..layout(maxWidth: maxWidth ?? double.infinity);
   final o = at - Offset((anchor.x + 1) / 2 * tp.width, (anchor.y + 1) / 2 * tp.height);
   if (background != null) {
     canvas.drawRRect(

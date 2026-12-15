@@ -17,6 +17,10 @@ class FormulaCalculator extends StatefulWidget {
 
 class _FormulaCalculatorState extends State<FormulaCalculator> {
   int _which = 0;
+
+  /// Starts closed, showing only the formula: the student works the answer out first and opens the
+  /// calculator to check it, instead of the box doing the question for them.
+  bool _open = false;
   late List<TextEditingController> _boxes = _makeBoxes();
 
   Formula get _formula => widget.formulas[_which];
@@ -76,7 +80,22 @@ class _FormulaCalculatorState extends State<FormulaCalculator> {
           ),
         ]),
         const SizedBox(height: 2),
-        Text(context.tr('practice.calc.hint'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(context.tr(_open ? 'practice.calc.hint' : 'practice.calc.closedHint'),
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        if (!_open) ...[
+          const SizedBox(height: 10),
+          Center(child: TexLine(f.tex, style: theme.textTheme.titleMedium)),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('practice.calc.open'),
+              onPressed: () => setState(() => _open = true),
+              icon: const Icon(Icons.calculate_outlined, size: 18),
+              label: Text(context.tr('practice.calc.open')),
+            ),
+          ),
+        ] else ...[
         if (widget.formulas.length > 1) ...[
           const SizedBox(height: 8),
           Wrap(spacing: 6, children: [
@@ -128,6 +147,7 @@ class _FormulaCalculatorState extends State<FormulaCalculator> {
             ),
           ]),
         ),
+        ],
       ]),
     );
   }

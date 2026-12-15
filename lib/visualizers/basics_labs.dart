@@ -123,11 +123,12 @@ class EnergyLab extends StatefulWidget {
   State<EnergyLab> createState() => _EnergyLabState();
 }
 
-/// A cart on a valley-shaped track y(x) = h/2·(1 + cos(2πx/L)).
+/// A cart on a valley-shaped track y(x) = A/2·(1 + cos(2πx/L)). The cart starts a little way in
+/// (on the slope, so it rolls), and A is chosen so that its starting height is exactly h.
 class EnergyRun {
-  EnergyRun(this.h, this.mu) {
+  EnergyRun(this.h, this.mu) : amp = h / ((1 + math.cos(2 * math.pi * start / length)) / 2) {
     const g = 9.81, dt = 0.001;
-    var x = 0.3, v = 0.0;
+    var x = start, v = 0.0;
     for (var i = 0; i <= duration / dt; i++) {
       if (i % 20 == 0) samples.add(Offset(x, v));
       final slope = this.slope(x);
@@ -148,13 +149,17 @@ class EnergyRun {
     }
   }
 
-  static const length = 20.0, duration = 20.0;
-  final double h, mu;
+  static const length = 20.0, duration = 20.0, start = 0.3;
+  final double h, mu, amp;
   final samples = <Offset>[]; // (x, v)
 
-  double y(double x) => h / 2 * (1 + math.cos(2 * math.pi * x / length));
-  double slope(double x) => -h / 2 * math.sin(2 * math.pi * x / length) * 2 * math.pi / length;
+  double y(double x) => amp / 2 * (1 + math.cos(2 * math.pi * x / length));
+  double slope(double x) => -amp / 2 * math.sin(2 * math.pi * x / length) * 2 * math.pi / length;
 }
+
+/// Energy in J below 1000 J, otherwise in kJ: (value, unit).
+(String, String) energyText(double joules) =>
+    joules.abs() < 1000 ? (fmt(joules, 0), 'J') : (fmt(joules / 1000, 2), 'kJ');
 
 class _EnergyLabState extends State<EnergyLab> with SingleTickerProviderStateMixin {
   double h = 6, mass = 20, mu = 0.03;
@@ -175,7 +180,8 @@ class _EnergyLabState extends State<EnergyLab> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     final c = VizColors.of(context);
     final run = EnergyRun(h, mu);
-    final h0 = run.y(0.3);
+    final h0 = run.y(EnergyRun.start);
+    final (eValue, eUnit) = energyText(mass * 9.81 * h0);
     return LabLayout(
       // Rolling noise follows the cart's speed: loudest at the bottom of the valley (most kinetic
       // energy), silent at the turning points (all potential).
@@ -190,7 +196,7 @@ class _EnergyLabState extends State<EnergyLab> with SingleTickerProviderStateMix
       canvas: CanvasBox(painter: _EnergyPainter(run, mass, clock, c)),
       toolbar: Row(children: [PlaybackBar(clock: clock)]),
       readouts: [
-        Readout(tl('Total energy E = mgh'), fmt(mass * 9.81 * h0 / 1000, 2), unit: 'kJ', color: c.accent),
+        Readout(tl('Total energy E = mgh'), eValue, unit: eUnit, color: c.accent),
         Readout(tl('Top speed if no friction √(2gh)'), fmt(math.sqrt(2 * 9.81 * h0), 1), unit: 'm/s', color: c.primary),
         Readout(tl('Effect of mass on speed'), tl('none'), color: c.good),
       ],
@@ -219,7 +225,7 @@ class _EnergyPainter extends CustomPainter {
     final idx = ((clock.time % EnergyRun.duration) / EnergyRun.duration * (run.samples.length - 1)).round();
     final s = run.samples[idx.clamp(0, run.samples.length - 1)];
     final x = s.dx, v = s.dy;
-    final e0 = mass * g * run.y(0.3);
+    final e0 = mass * g * run.y(EnergyRun.start);
     final pe = mass * g * run.y(x), ke = 0.5 * mass * v * v;
     final heat = math.max(0.0, e0 - pe - ke);
 
@@ -236,7 +242,7 @@ class _EnergyPainter extends CustomPainter {
       ..close();
     canvas.drawPath(fill, fillPaint(c.grid));
     canvas.drawPath(path, strokePaint(c.axis, 3));
-    final startY = vp.toPx(0, run.y(0.3)).dy;
+    final startY = vp.toPx(0, run.y(EnergyRun.start)).dy;
     drawDashedLine(canvas, Offset(vp.toPx(0, 0).dx, startY), Offset(vp.toPx(EnergyRun.length, 0).dx, startY), strokePaint(c.accent, 1.2));
     drawText(canvas, tl('start height: without friction it gets back up to here'), Offset(vp.toPx(10, 0).dx, startY - 4),
         color: c.accent, size: 10, anchor: Alignment.bottomCenter, background: c.background);
@@ -250,7 +256,8 @@ class _EnergyPainter extends CustomPainter {
     drawText(canvas, 'v = ${fmt(v.abs(), 1)} m/s', const Offset(10, 8), color: c.text, size: 13, weight: FontWeight.w800);
 
     // Energy bars.
-    final barTop = 40.0, barBot = size.height - 40;
+    // Room above the bars for the "100%" label and, above that, the title.
+    final barTop = 52.0, barBot = size.height - 40;
     final bx = size.width * 0.76, bw = (size.width * 0.22) / 3 - 6;
     final items = [('KE', ke, c.primary), ('PE', pe, c.secondary), (tl('Heat'), heat, c.danger)];
     for (var i = 0; i < 3; i++) {
@@ -263,7 +270,7 @@ class _EnergyPainter extends CustomPainter {
       drawText(canvas, '${fmt(value / e0 * 100, 0)}%', Offset(left + bw / 2, barBot - hgt - 2), color: c.text, size: 10,
           anchor: Alignment.bottomCenter);
     }
-    drawText(canvas, tl('KE + PE + Heat = constant'), Offset(bx + (bw * 3 + 12) / 2, barTop - 8), color: c.accent, size: 10,
+    drawText(canvas, tl('KE + PE + Heat = constant'), Offset(bx + (bw * 3 + 12) / 2, barTop - 18), color: c.accent, size: 10,
         weight: FontWeight.w800, anchor: Alignment.bottomCenter);
   }
 

@@ -153,6 +153,14 @@ const Map<String, Map<AppLanguage, String>> uiStrings = {
     _ms: 'Taip nilai untuk {name}',
     _ko: '{name} 값 입력',
   },
+  'slider.clamped': {
+    _id: '{typed} di luar rentang ({min} sampai {max}), jadi diatur ke {value}.',
+    _en: '{typed} is outside the range ({min} to {max}), so it was set to {value}.',
+    _zh: '{typed} 超出范围（{min} 到 {max}），已设为 {value}。',
+    _ja: '{typed} は範囲外です（{min}〜{max}）。{value} に設定しました。',
+    _ms: '{typed} di luar julat ({min} hingga {max}), jadi ditetapkan kepada {value}.',
+    _ko: '{typed}은(는) 범위({min}~{max})를 벗어나 {value}(으)로 설정했습니다.',
+  },
   'topic.tryThis': {_id: 'Coba ini', _en: 'Try this', _zh: '试一试', _ja: 'やってみよう', _ms: 'Cuba ini', _ko: '해 보세요'},
   'topic.variables': {
     _id: 'Arti setiap variabel',

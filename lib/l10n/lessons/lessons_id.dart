@@ -6,7 +6,7 @@ const Map<String, LessonText> lessonsId = {
     title: 'Kecepatan, jarak & waktu',
     summary: 'Rumus gerak yang pertama. Adu dua pelari dan baca kecepatan mereka dari grafik.',
     tryThis: [
-      'Beri B kecepatan lebih besar tetapi start jauh di belakang. Siapa yang menang? Cari titik potong garis pada grafik.',
+      'Beri B kecepatan lebih besar tetapi buat B mulai jauh di belakang (jarak tambahan d yang besar). Siapa yang menang? Cari titik potong garis pada grafik.',
       'Samakan kedua kecepatan. Garis pada grafik menjadi sejajar.',
       'Makin curam garis pada grafik jarak–waktu, makin cepat pelarinya.',
     ],
@@ -26,8 +26,8 @@ const Map<String, LessonText> lessonsId = {
     summary: 'Efek memutar dari sebuah gaya. Inilah yang harus dihasilkan setiap motor sendi robot.',
     tryThis: [
       'Atur φ = 0° atau 180°. Mendorong searah lengan menghasilkan torsi nol.',
-      'Gandakan r. Torsi ikut berlipat dua; itulah sebabnya lengan robot yang panjang butuh motor bahu yang kuat.',
-      'Baca "Massa yang bisa ditahan di ujung": seberapa berat beban yang dapat ditahan sendi di ujungnya.',
+      'Gandakan r (0,5 m → 1 m). Torsi ikut berlipat dua; itulah sebabnya lengan robot yang panjang butuh motor bahu yang kuat.',
+      'Baca "Massa yang bisa ditahan di ujung". Sekarang perpanjang lengan: torsinya naik tetapi massa ini tetap, karena beban di ujung juga menarik dengan lengan yang lebih panjang.',
     ],
     realWorld: 'Datasheet servo mencantumkan torsi stall dalam kg·cm. 10 kg·cm ≈ 0,98 N·m, jadi servo itu bisa menahan 1 kg pada lengan 10 cm, atau hanya 0,5 kg pada lengan 20 cm.',
     assumptions: [
@@ -38,7 +38,8 @@ const Map<String, LessonText> lessonsId = {
       ('Torsi', 'Efek memutar terhadap poros.'),
       ('Lengan momen', 'Jarak dari poros ke titik kerja gaya.'),
       ('Gaya', 'Besar dorongan atau tarikan.'),
-      ('Sudut', 'Antara lengan dan gaya. 90° memberi torsi maksimum.'),
+      ('Sudut', 'Antara lengan dan gaya. 90° (mendorong tegak lurus) memberi torsi terbesar; 0° (mendorong searah lengan) tidak memberi torsi. sin φ adalah angka 0 sampai 1 yang menyatakan seberapa banyak dorongan yang memutar lengan: sin 90° = 1, sin 30° = 0,5, sin 0° = 0.'),
+      ('Komponen gaya yang tegak lurus', 'Bagian dorongan yang membentuk sudut siku-siku (90°, "tegak lurus") dengan lengan: F⊥ = F sin φ. Hanya bagian ini yang memutar lengan.'),
     ],
   ),
   'kinematics': LessonText(
@@ -107,13 +108,16 @@ const Map<String, LessonText> lessonsId = {
       ('Gravitasi', 'Menarik lurus ke bawah; hanya mengubah kecepatan vertikal.'),
       ('Jangkauan', 'Jarak horizontal yang ditempuh sebelum mendarat.'),
       ('Tinggi maksimum', 'Puncak lintasan, saat kecepatan vertikal sesaat bernilai nol.'),
+      ('Waktu terbang', 'Waktu dari peluncuran sampai mendarat.'),
+      ('Waktu', 'Waktu sejak diluncurkan.'),
+      ('Posisi', 'Letak bola pada waktu t: x mendatar, y ke atas dari tanah.'),
     ],
   ),
   'waves': LessonText(
     title: 'Gelombang: panjang gelombang, frekuensi & cepat rambat',
     summary: 'Lihat bagaimana amplitudo, panjang gelombang, dan frekuensi membentuk gelombang berjalan, dan apa yang terjadi saat dua gelombang dijumlahkan.',
     tryThis: [
-      'Perkecil λ dan lihat gelombang merapat. Cepat rambat v = fλ juga turun.',
+      'Perkecil λ tetapi biarkan f tetap: gelombang merapat dan v = fλ turun. Di dunia nyata justru sebaliknya: bahannya (udara, air, tali) yang menentukan v, jadi f yang lebih tinggi membuat λ lebih pendek.',
       'Ubah A saja. Bentuknya makin tinggi tetapi cepat rambatnya tetap.',
       'Ikuti partikel merah: ia hanya bergerak naik-turun sementara gelombang bergerak ke samping.',
       'Nyalakan gelombang kedua dengan λ₂ mendekati λ. Jumlahnya memperlihatkan "layangan" (kelompok gelombang).',
@@ -130,6 +134,8 @@ const Map<String, LessonText> lessonsId = {
       ('Frekuensi', 'Berapa gelombang penuh yang melewati satu titik setiap detik.'),
       ('Periode', 'Waktu untuk satu gelombang penuh melewati satu titik.'),
       ('Cepat rambat', 'Seberapa cepat pola (dan energinya) bergerak.'),
+      ('Bilangan gelombang', 'Seberapa jauh gelombang berputar (dalam radian) dalam satu meter: k = 2π/λ.'),
+      ('Frekuensi sudut', 'Seberapa jauh gelombang berputar (dalam radian) setiap detik: ω = 2πf.'),
     ],
   ),
   'pendulum': LessonText(
@@ -143,7 +149,7 @@ const Map<String, LessonText> lessonsId = {
     ],
     realWorld: 'Lengan robot yang mengayunkan beban berperilaku seperti bandul. Menggerakkannya dekat frekuensi alaminya menimbulkan ayunan besar yang tidak diinginkan.',
     assumptions: [
-      'T = 2π√(L/g) adalah PENDEKATAN: memakai sin θ ≈ θ, yang hanya benar untuk sudut kecil. Rumusnya 0,8 % terlalu pendek pada 20°, 4 % pada 45°, dan 18 % pada 90°. Lab ini menyimulasikan persamaan eksak θ̈ = −(g/L)·sin θ.',
+      'T = 2π√(L/g) adalah PENDEKATAN: memakai sin θ ≈ θ, yang hanya benar untuk sudut kecil. Periode sebenarnya lebih lama dari rumus sebesar 0,8 % pada 20°, 4 % pada 45°, dan 18 % pada 90°. Lab ini menyimulasikan persamaan eksak θ̈ = −(g/L)·sin θ.',
       'Tali tanpa massa dan bandul berukuran titik. Bandul nyata punya ukuran, sehingga periodenya sedikit lebih panjang.',
       'Tanpa hambatan udara atau gesekan di poros, jadi ayunannya tidak pernah berhenti.',
     ],
@@ -263,7 +269,7 @@ const Map<String, LessonText> lessonsId = {
     ],
     variables: [
       ('Tegangan', '"Dorongan" listrik, seperti tekanan air.'),
-      ('Arus', 'Berapa banyak muatan yang mengalir per detik, seperti aliran air. 1 mA = 0,001 A.'),
+      ('Arus', 'Seberapa banyak muatan listrik (listrik yang bergerak di kabel) yang mengalir per detik, seperti aliran air. 1 mA = 0,001 A, jadi 1200 mA = 1,2 A.'),
       ('Hambatan', 'Seberapa sulit arus mengalir, seperti pipa yang sempit.'),
       ('Daya', 'Energi yang diubah menjadi panas (atau cahaya) setiap detik.'),
     ],
@@ -588,7 +594,7 @@ const Map<String, LessonText> lessonsId = {
     title: 'Kinematika balik (lengan 2 link)',
     summary: 'Pertanyaan sebaliknya: di mana sendi harus berada agar gripper mencapai target? Seret targetnya dan lihat.',
     tryThis: [
-      'Seret target ke luar cincin hijau. D menjadi lebih dari 1 dan tidak ada solusi.',
+      'Seret target ke luar cincin hijau (D > 1), atau ke lubang di tengahnya (D < −1). Keduanya tidak punya solusi.',
       'Ganti antara siku ke atas dan ke bawah. Keduanya mencapai titik yang sama.',
       'Taruh target di tepi luar. Kedua solusi menyatu menjadi satu (lengan terentang penuh).',
     ],
@@ -602,6 +608,8 @@ const Map<String, LessonText> lessonsId = {
       ('cos θ₂', 'Jika |D| > 1 target di luar jangkauan (tanpa solusi).'),
       ('Cabang', 'Biasanya ada dua solusi: siku ke atas dan siku ke bawah.'),
       ('Arctangen dua argumen', 'Seperti atan(y/x) tetapi mengembalikan kuadran yang benar.'),
+      ('Panjang lengan', 'Bahu ke siku, dan siku ke gripper.'),
+      ('Sudut sendi', 'θ₁: lengan 1 diukur dari sumbu +x. θ₂: lengan 2 diukur dari arah lengan 1 (0° = lurus). "Siku atas" di lab ini berarti θ₂ < 0.'),
     ],
     code: CodeText(
       title: 'IK analitik untuk lengan 2 link',
@@ -775,9 +783,9 @@ const Map<String, LessonText> lessonsId = {
     title: 'Roda gigi & rasio gigi',
     summary: 'Tukar kecepatan dengan kekuatan: roda gigi kecil yang memutar roda gigi besar membuat keluaran lebih lambat tetapi lebih kuat.',
     tryThis: [
-      'Buat N₂ tiga kali N₁. Keluaran berputar 3× lebih lambat tetapi torsinya sekitar 3× lipat.',
+      'Buat N₂ tiga kali N₁. Keluaran berputar 3× lebih lambat dan torsinya hampir 3× (sedikit hilang karena gesekan, η = 95 %).',
       'Tukar keduanya (gigi besar memutar gigi kecil). Lebih cepat tetapi lebih lemah.',
-      'Lihat dayanya: kecepatan × torsi tetap (hampir) sama. Roda gigi tidak bisa menciptakan energi.',
+      'Lihat dayanya: torsi × kecepatan tetap (hampir) sama. Untuk watt, ubah dulu rpm menjadi rad/s (× 2π/60). Roda gigi tidak bisa menciptakan energi.',
     ],
     realWorld: 'Motor DC kecil berputar ribuan rpm dengan torsi sangat kecil. Gearbox 50:1 mengubahnya menjadi roda atau sendi lengan yang lambat tetapi kuat.',
     assumptions: [
@@ -788,7 +796,7 @@ const Map<String, LessonText> lessonsId = {
       ('Jumlah gigi', 'Penggerak (sisi motor) dan yang digerakkan (sisi keluaran).'),
       ('Kecepatan putar', 'Putaran per menit.'),
       ('Torsi', 'Kekuatan memutar.'),
-      ('Efisiensi', 'Bagian daya yang tersisa setelah gesekan (≈ 95% per pasang roda gigi).'),
+      ('Efisiensi', 'Bagian daya yang tersisa setelah gesekan (≈ 95 % per pasang roda gigi). Itulah sebabnya torsi keluaran sedikit lebih kecil dari rasio × torsi masukan.'),
     ],
   ),
   'traction': LessonText(
@@ -914,7 +922,7 @@ const Map<String, LessonText> lessonsId = {
     ],
     realWorld: 'Pengikut garis, robot penyeimbang, sikap drone, posisi sendi lengan, dan kendali kecepatan motor semuanya memakai loop PID.',
     assumptions: [
-      'Model kereta sederhana: massa dengan gesekan sebanding kecepatan.',
+      'Model troli sederhana: massa 1 kg dengan gesekan 1 N per m/s kecepatan, batas motor ±20 N, dan beban 2 N yang menyala pada t = 5 s. Target sudah ditetapkan saat simulasi dimulai, jadi suku D hanya bereaksi terhadap gerak troli itu sendiri. Lompatan target yang tiba-tiba akan membuat de/dt melonjak ("derivative kick"); banyak pengendali menghindarinya dengan mengambil D dari pengukuran.',
       'Sensornya sempurna dan pengendali berjalan terus-menerus. Pengendali nyata berjalan pada laju tetap, sensornya berderau (jadi suku D harus difilter), dan motor punya tunda.',
     ],
     variables: [
@@ -976,15 +984,18 @@ const Map<String, LessonText> lessonsId = {
     realWorld: 'Lengan industri dan kolaboratif (dan kebanyakan humanoid) menjalankan suku kompensasi gravitasi berbasis model di dalam pengendali sendinya. Ini membuatnya akurat dengan gain yang lunak dan aman.',
     assumptions: [
       'Massa setiap link berupa titik di ujungnya. Link nyata massanya tersebar sepanjang link, yang menambah inersia rotasi.',
-      'Gesekan sendi sebanding kecepatan. Motor bisa memberi torsi berapa pun (tanpa batas) dan pengendali tahu sudut serta kecepatan sendi yang tepat.',
+      'Gesekan sendi sebanding dengan kecepatan (suku b·q̇, b = 0,3 N·m·s/rad). Motor dapat memberi torsi berapa pun (tanpa batas) dan pengendali tahu sudut serta kecepatan sendi yang tepat.',
     ],
     variables: [
       ('Sudut, kecepatan, percepatan sendi', 'Keadaan robot.'),
       ('Matriks massa (inersia)', 'Berubah dengan pose: lengan yang terentang lebih sulit diayunkan.'),
-      ('Suku Coriolis & sentrifugal', 'Kopling: menggerakkan satu sendi mendorong sendi lainnya.'),
+      ('Suku Coriolis & sentrifugal', 'Kopling: menggerakkan satu sendi mendorong sendi lainnya. C·q̇ adalah torsi (N·m).'),
       ('Torsi gravitasi', 'Torsi yang dibutuhkan hanya untuk menahan pose.'),
       ('Gain PD', 'Kekakuan seperti pegas dan redaman dari pengendali.'),
-      ('Sudut target', 'Ke mana kita ingin sendi bergerak.'),
+      ('Sudut target', 'Ke mana kita ingin sendi bergerak. Slider menampilkannya dalam derajat.'),
+      ('Model gravitasi', 'Perkiraan G(q) milik pengendali sendiri (topi berarti "perkiraan"). Kompensasi gravitasi ON menambahkannya ke τ.'),
+      ('Gesekan sendi', 'Torsi gesek per satuan kecepatan sendi. Di lab ini b = 0,3, kecil, jadi hampir tidak meredam ayunan sendirian.'),
+      ('Model lengan', 'Di lab ini: L₁ = L₂ = 0,5 m, m₁ = 1 kg di siku, m₂ = slider muatan di ujung, g = 9,81 m/s².'),
     ],
     code: CodeText(
       title: 'PD + kompensasi gravitasi untuk lengan 2 link',

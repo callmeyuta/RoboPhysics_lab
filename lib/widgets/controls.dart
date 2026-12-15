@@ -33,6 +33,13 @@ class ParamSlider extends StatelessWidget {
   final Color? color;
   final ValueChanged<double> onChanged;
 
+  /// Rounds to the number of decimals shown, so the lab calculates with exactly the number the
+  /// student sees (otherwise "5.0 m/s" could really be 4.97 and a hand check would not match).
+  double _snap(double v) {
+    final f = math.pow(10, decimals).toDouble();
+    return ((v * f).round() / f).clamp(min, max).toDouble();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -62,8 +69,9 @@ class ParamSlider extends StatelessWidget {
                 min: min,
                 max: max,
                 decimals: decimals,
+                unit: unit,
                 label: '$label, $symbol',
-                onChanged: onChanged,
+                onChanged: (v) => onChanged(_snap(v)),
               ),
               if (unit.isNotEmpty) ...[
                 const SizedBox(width: 6),
@@ -85,7 +93,10 @@ class ParamSlider extends StatelessWidget {
                 value: value.clamp(min, max),
                 min: min,
                 max: max,
-                onChanged: onChanged,
+                onChanged: (v) {
+                  final s = _snap(v);
+                  if (s != value) onChanged(s);
+                },
                 semanticFormatterCallback: (v) => '${fmt(v, decimals)} $unit'.trim(),
               ),
             )),
@@ -106,11 +117,12 @@ class _ValueField extends StatefulWidget {
     required this.decimals,
     required this.label,
     required this.onChanged,
+    this.unit = '',
   });
 
   final double value, min, max;
   final int decimals;
-  final String label;
+  final String label, unit;
   final ValueChanged<double> onChanged;
 
   @override
@@ -149,6 +161,21 @@ class _ValueFieldState extends State<_ValueField> {
       final v = typed.clamp(widget.min, widget.max).toDouble();
       if (v != widget.value) widget.onChanged(v);
       _text.text = fmt(v, widget.decimals);
+      // Say so when the number was changed, so a hand calculation with the typed value isn't silently wrong.
+      if (v != typed && mounted) {
+        final u = widget.unit.isEmpty ? '' : ' ${widget.unit}';
+        ScaffoldMessenger.maybeOf(context)
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text(context.tr('slider.clamped', {
+              'typed': '${typed == typed.roundToDouble() ? typed.toInt() : typed}$u',
+              'min': '${fmt(widget.min, widget.decimals)}$u',
+              'max': '${fmt(widget.max, widget.decimals)}$u',
+              'value': '${fmt(v, widget.decimals)}$u',
+            })),
+            duration: const Duration(seconds: 4),
+          ));
+      }
     } else {
       _text.text = _shown;
     }
@@ -306,15 +333,26 @@ class PlaybackBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: clock,
-      builder: (context, _) => Row(
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return ValueListenableBuilder<bool>(
+      valueListenable: clock.runningState,
+      builder: (context, running, _) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton.filledTonal(
-            tooltip: clock.running ? context.tr('pause') : context.tr('play'),
+            tooltip: running ? context.tr('pause') : context.tr('play'),
             onPressed: clock.toggle,
-            icon: Icon(clock.running ? Icons.pause_rounded : Icons.play_arrow_rounded),
+            // A quick morph between play and pause shows the button heard the press. Never scale from 0.
+            icon: AnimatedSwitcher(
+              duration: Duration(milliseconds: reduceMotion ? 0 : 150),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: ScaleTransition(scale: Tween(begin: 0.9, end: 1.0).animate(anim), child: child),
+              ),
+              child: Icon(running ? Icons.pause_rounded : Icons.play_arrow_rounded, key: ValueKey(running)),
+            ),
           ),
           const SizedBox(width: 4),
           IconButton(tooltip: context.tr('restart'), onPressed: clock.reset, icon: const Icon(Icons.replay_rounded)),

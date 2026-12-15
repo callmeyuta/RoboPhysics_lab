@@ -15,7 +15,7 @@ class TorqueLab extends StatefulWidget {
 }
 
 class _TorqueLabState extends State<TorqueLab> {
-  double r = 0.6, force = 40, phi = 90;
+  double r = 0.5, force = 40, phi = 90; // r starts at half the slider, so "double r" fits
 
   @override
   Widget build(BuildContext context) {
@@ -115,8 +115,13 @@ class _TorquePainter extends CustomPainter {
     drawDashedLine(canvas, tip + perp, fEnd, strokePaint(c.textDim.withValues(alpha: 0.5), 1));
     drawDashedLine(canvas, tip + para, fEnd, strokePaint(c.textDim.withValues(alpha: 0.5), 1));
     drawArrow(canvas, tip, fEnd, c.danger, width: 3.5, head: 12);
-    drawText(canvas, 'F = ${fmt(force, 0)} N', fEnd + Offset(dir.dx >= 0 ? 6 : -6, -4),
-        color: c.danger, size: 12, weight: FontWeight.w700, anchor: dir.dx >= 0 ? Alignment.bottomLeft : Alignment.bottomRight);
+    // A force lying nearly along the arm points through the φ label's spot, so its label drops below the arrow.
+    final flat = dir.dy.abs() < 0.35;
+    drawText(canvas, 'F = ${fmt(force, 0)} N', fEnd + Offset(dir.dx >= 0 ? 6 : -6, flat ? 8 : -4),
+        color: c.danger, size: 12, weight: FontWeight.w700, background: c.background,
+        anchor: flat
+            ? (dir.dx >= 0 ? Alignment.topLeft : Alignment.topRight)
+            : (dir.dx >= 0 ? Alignment.bottomLeft : Alignment.bottomRight));
     if (force * math.sin(ph) * k > 14) {
       drawText(canvas, 'F⊥', tip + perp / 2 + const Offset(-6, 0), color: c.good, size: 12, weight: FontWeight.w800,
           anchor: Alignment.centerRight);
