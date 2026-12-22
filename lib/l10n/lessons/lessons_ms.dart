@@ -1023,4 +1023,50 @@ const Map<String, LessonText> lessonsMs = {
       ],
     ),
   ),
+  'led': LessonText(
+    title: 'LED & diod',
+    summary: 'Diod hanya membenarkan arus mengalir satu arah. LED ialah diod yang menyala, dan ia sentiasa memerlukan perintang untuk mengehadkan arusnya.',
+    tryThis: [
+      'Laraskan R supaya LED mendapat 15 mA. Semak jawapan anda dengan R = (V_s − V_f)/I.',
+      'Gelongsorkan R turun ke 0 Ω. Tanpa perintang, arus melonjak dan LED terbakar. Kemudian pasang LED baharu.',
+      'Terbalikkan LED. Diod hanya mengalirkan arus satu arah, jadi tiada arus mengalir dan ia kekal gelap.',
+      'Tukar warnanya. Biru memerlukan kira-kira 3 V, jadi daripada bekalan 3.3 V hampir tiada voltan yang tinggal untuk menolak arus.',
+      'Turunkan bekalan di bawah V_f. LED kekal padam: ia perlukan sekurang-kurangnya voltan hadapannya sebelum arus mengalir.',
+    ],
+    realWorld: 'Daripada pin Arduino 5 V, LED merah (V_f ≈ 2 V) pada 15 mA memerlukan R = (5 − 2) / 0.015 = 200 Ω. Kedai menjual 220 Ω, saiz piawai seterusnya, yang memberi kira-kira 14 mA.',
+    assumptions: [
+      'LED dianggap mempunyai voltan hadapan tetap V_f: tiada arus di bawahnya, sebarang arus di atasnya. LED sebenar mula menyala malap sedikit di bawah V_f, dan voltannya naik sedikit apabila arus bertambah.',
+      'Rintangan kecil LED itu sendiri (beberapa ohm) diabaikan, jadi dengan R = 0 arus ditunjukkan sebagai tidak terhad.',
+      'Apabila diterbalikkan, LED menyekat arus sepenuhnya. LED sebenar hanya boleh menyekat kira-kira 5 V songsang sebelum rosak.',
+      'Had terbakar diambil sebagai 30 mA, biasa bagi LED kecil 5 mm. Semak lembaran data LED anda.',
+    ],
+    variables: [
+      ('Voltan bekalan', 'Bateri atau pin Arduino, contohnya 5 V.'),
+      ('Voltan hadapan', 'Voltan yang digunakan LED apabila menyala. Ia bergantung pada warna: kira-kira 2 V untuk merah, 3 V untuk biru dan putih.'),
+      ('Voltan merentasi perintang', 'Bakinya: V_s − V_f.'),
+      ('Arus LED', 'Menentukan kecerahan. Kebanyakan LED kecil perlukan 10–20 mA (0.010–0.020 A), dan melebihi kira-kira 30 mA ia terbakar.'),
+      ('Perintang sesiri', 'Mengehadkan arus. Tanpanya, arus hanya dihadkan oleh rintangan wayar yang sangat kecil.'),
+      ('Kuasa perintang', 'Haba dalam perintang. Perintang biasa ¼ W (0.25 W) sudah cukup untuk satu LED.'),
+    ],
+    code: CodeText(
+      title: 'Kelipkan LED dengan selamat',
+      notes: {
+        0: 'LED dan perintang 220 Ω disambung dari pin 9 ke GND. Kaki panjang (anod) menghala ke pin.',
+        2: 'Berjalan sekali semasa dihidupkan.',
+        3: 'Pin akan mengeluarkan arus ke LED.',
+        6: 'Berjalan berulang-ulang.',
+        7: 'Pin ke 5 V: arus mengalir melalui perintang dan LED, dan ia menyala.',
+        8: 'Tunggu setengah saat (500 ms).',
+        9: 'Pin ke 0 V: tiada voltan, tiada arus, LED padam.',
+      },
+      inputs: [
+        'Mana-mana pin digital. Pin 9 juga boleh malapkan LED dengan analogWrite() (PWM).',
+      ],
+      tips: [
+        'Pin Arduino Uno sepatutnya memberi paling banyak 20 mA. Dengan 220 Ω dan LED merah ia memberi kira-kira 14 mA, iaitu selamat.',
+        'Jika LED tidak menyala, terbalikkannya: kaki pendek (katod, sisi rata) ke GND.',
+        'Untuk memacu banyak LED atau jalur LED yang terang, gunakan transistor dan bukan pin itu sendiri (lihat pelajaran BJT).',
+      ],
+    ),
+  ),
 };

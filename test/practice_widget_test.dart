@@ -271,7 +271,7 @@ void main() {
       await tester.tap(find.byType(DropdownButtonFormField<double>).at(part));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      final item = find.text('${num2(value)} Ω').last;
+      final item = find.text(partValue(value, 'Ω')).last; // as shown: 1000 Ω reads "1 kΩ"
       await tester.ensureVisible(item);
       await tester.pump();
       await tester.tap(item);
