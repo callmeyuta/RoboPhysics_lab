@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 
 import 'data/topics.dart';
 import 'l10n/app_language.dart';
+import 'practice/practice_save.dart';
 import 'practice/practice_screen.dart';
 import 'practice/practice_store.dart';
 import 'screens/home_screen.dart';
@@ -23,7 +24,7 @@ class RoboPhysicsLabApp extends StatefulWidget {
   /// Start in this language instead of the link / saved / device language (used by tests).
   final AppLanguage? language;
 
-  /// The student's practice history for this visit (tests pass their own).
+  /// The student's practice history, saved in this browser (tests pass their own).
   final PracticeStore? practice;
 
   @override
@@ -40,8 +41,9 @@ class _RoboPhysicsLabAppState extends State<RoboPhysicsLabApp> {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB), brightness: brightness),
       );
 
-  // Practice questions remember what the student got wrong, so it can come back first.
-  late final PracticeStore _practice = widget.practice ?? PracticeStore();
+  // Practice questions remember what the student got wrong, so it can come back first,
+  // and keep that between visits in this browser only.
+  late final PracticeStore _practice = widget.practice ?? PracticeStore(saver: browserPracticeSaver());
 
   @override
   void dispose() {

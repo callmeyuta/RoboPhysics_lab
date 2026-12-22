@@ -46,7 +46,7 @@ class PracticeButton extends StatelessWidget {
 }
 
 /// Practice page: choose any module (or a mix of all of them) and answer its questions.
-/// Progress lives only as long as the visit, so nothing stays behind on a shared computer.
+/// Progress is saved in this browser only; "Start over" clears it, so nothing need stay behind on a shared computer.
 class PracticeScreen extends StatefulWidget {
   const PracticeScreen({super.key, this.initialTopic});
 
@@ -191,7 +191,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 }
 
-/// Every module that has practice questions, by track, with how well each is known this visit.
+/// Every module that has practice questions, by track, with how well each is known.
 class _ModuleList extends StatelessWidget {
   const _ModuleList({required this.selected, required this.onSelected, this.controller});
 
