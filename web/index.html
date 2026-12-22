@@ -94,19 +94,100 @@
   </div>
   <script>
     (function () {
-      // One short fact per visit, so the wait teaches something.
-      var tips = [
-        'A pendulum\u2019s period depends on its <b>length</b>, not on how heavy the bob is.',
-        'A red LED uses about <b>2 V</b>. The resistor takes the rest of the supply.',
-        'Doubling a gear ratio <b>doubles the torque</b> and halves the speed.',
-        'Robots measure angles in <b>radians</b>: 180\u00b0 = \u03c0 \u2248 3.14.',
-        'PID: <b>P</b> reacts to the error now, <b>I</b> to the past, <b>D</b> to where it\u2019s heading.',
-        'An arm can usually reach a point two ways: <b>elbow up</b> or <b>elbow down</b>.'
-      ];
-      var stages = ['Downloading the app\u2026', 'Starting the drawing engine\u2026', 'Opening the labs\u2026'];
+      // The screen's words in the language the app will open in: same order as the app
+      // (?lang= link, then the saved choice, then the computer's language, then English).
+      var text = {
+        en: {
+          stages: ['Downloading the app\u2026', 'Starting the drawing engine\u2026', 'Opening the labs\u2026'],
+          slow: 'Still loading: the first visit downloads about 5 MB. After that, the site opens almost instantly.',
+          tips: [
+            'A pendulum\u2019s period depends on its <b>length</b>, not on how heavy the bob is.',
+            'A red LED uses about <b>2 V</b>. The resistor takes the rest of the supply.',
+            'Doubling a gear ratio <b>doubles the torque</b> and halves the speed.',
+            'Robots measure angles in <b>radians</b>: 180\u00b0 = \u03c0 \u2248 3.14.',
+            'PID: <b>P</b> reacts to the error now, <b>I</b> to the past, <b>D</b> to where it\u2019s heading.',
+            'An arm can usually reach a point two ways: <b>elbow up</b> or <b>elbow down</b>.'
+          ]
+        },
+        id: {
+          stages: ['Mengunduh aplikasi\u2026', 'Menyalakan mesin gambar\u2026', 'Membuka lab\u2026'],
+          slow: 'Masih memuat: kunjungan pertama mengunduh sekitar 5 MB. Setelah itu, situs terbuka hampir seketika.',
+          tips: [
+            'Periode bandul bergantung pada <b>panjangnya</b>, bukan pada berat bandulnya.',
+            'LED merah memakai sekitar <b>2 V</b>. Resistor mengambil sisa tegangan catu.',
+            'Menggandakan rasio roda gigi <b>menggandakan torsi</b> dan membagi dua kecepatannya.',
+            'Robot mengukur sudut dalam <b>radian</b>: 180\u00b0 = \u03c0 \u2248 3,14.',
+            'PID: <b>P</b> bereaksi pada galat sekarang, <b>I</b> pada masa lalu, <b>D</b> pada arah perubahannya.',
+            'Lengan robot biasanya bisa mencapai satu titik dengan dua cara: <b>siku atas</b> atau <b>siku bawah</b>.'
+          ]
+        },
+        zh: {
+          stages: ['正在下载应用\u2026', '正在启动绘图引擎\u2026', '正在打开实验室\u2026'],
+          slow: '仍在加载：第一次访问需要下载约 5 MB。之后网站几乎会立即打开。',
+          tips: [
+            '单摆的周期取决于它的<b>长度</b>，而不是摆锤有多重。',
+            '红色 LED 大约用掉 <b>2 V</b>，剩下的电压由电阻承担。',
+            '齿轮比加倍，<b>扭矩加倍</b>，速度减半。',
+            '机器人用<b>弧度</b>测量角度：180\u00b0 = \u03c0 \u2248 3.14。',
+            'PID：<b>P</b> 对当前的误差作出反应，<b>I</b> 对过去，<b>D</b> 对它的变化趋势。',
+            '机械臂通常有两种方式到达同一点：<b>肘部向上</b>或<b>肘部向下</b>。'
+          ]
+        },
+        ja: {
+          stages: ['アプリをダウンロード中\u2026', '描画エンジンを起動中\u2026', 'ラボを開いています\u2026'],
+          slow: '読み込み中です：初回は約 5 MB をダウンロードします。2 回目からはほぼすぐに開きます。',
+          tips: [
+            '振り子の周期を決めるのは<b>長さ</b>で、おもりの重さではありません。',
+            '赤い LED が使う電圧は約 <b>2 V</b>。残りは抵抗が受け持ちます。',
+            'ギア比を 2 倍にすると<b>トルクが 2 倍</b>になり、速さは半分になります。',
+            'ロボットは角度を<b>ラジアン</b>で測ります：180\u00b0 = \u03c0 \u2248 3.14。',
+            'PID：<b>P</b> は今の誤差に、<b>I</b> は過去に、<b>D</b> はこれからの変化に反応します。',
+            'ロボットアームはたいてい 2 通りの方法で同じ点に届きます：<b>肘を上</b>にするか<b>肘を下</b>にするか。'
+          ]
+        },
+        ms: {
+          stages: ['Memuat turun aplikasi\u2026', 'Memulakan enjin lukisan\u2026', 'Membuka makmal\u2026'],
+          slow: 'Masih memuatkan: lawatan pertama memuat turun kira-kira 5 MB. Selepas itu, laman dibuka hampir serta-merta.',
+          tips: [
+            'Tempoh bandul bergantung pada <b>panjangnya</b>, bukan pada berat ladungnya.',
+            'LED merah menggunakan kira-kira <b>2 V</b>. Perintang mengambil baki voltan bekalan.',
+            'Menggandakan nisbah gear <b>menggandakan tork</b> dan mengurangkan kelajuan separuh.',
+            'Robot mengukur sudut dalam <b>radian</b>: 180\u00b0 = \u03c0 \u2248 3.14.',
+            'PID: <b>P</b> bertindak balas terhadap ralat sekarang, <b>I</b> terhadap masa lalu, <b>D</b> terhadap arah ia menuju.',
+            'Lengan robot biasanya boleh mencapai satu titik dengan dua cara: <b>siku ke atas</b> atau <b>siku ke bawah</b>.'
+          ]
+        },
+        ko: {
+          stages: ['앱을 내려받는 중\u2026', '그리기 엔진을 시작하는 중\u2026', '실험실을 여는 중\u2026'],
+          slow: '아직 불러오는 중입니다: 처음 방문할 때는 약 5 MB를 내려받습니다. 그다음부터는 거의 바로 열립니다.',
+          tips: [
+            '진자의 주기는 추의 무게가 아니라 <b>길이</b>에 따라 정해집니다.',
+            '빨간 LED는 약 <b>2 V</b>를 씁니다. 나머지 전압은 저항이 맡습니다.',
+            '기어비를 두 배로 하면 <b>토크가 두 배</b>가 되고 속도는 절반이 됩니다.',
+            '로봇은 각도를 <b>라디안</b>으로 잽니다: 180\u00b0 = \u03c0 \u2248 3.14.',
+            'PID: <b>P</b>는 지금의 오차에, <b>I</b>는 과거에, <b>D</b>는 앞으로의 변화에 반응합니다.',
+            '로봇 팔은 보통 한 점에 두 가지 방법으로 닿을 수 있습니다: <b>팔꿈치 위</b> 또는 <b>팔꿈치 아래</b>.'
+          ]
+        }
+      };
+      function pickLanguage() {
+        var tries = [];
+        try { tries.push(new URLSearchParams(location.search).get('lang')); } catch (e) {}
+        try { tries.push(localStorage.getItem('robophysics.language')); } catch (e) {}
+        var device = navigator.languages || [navigator.language];
+        for (var i = 0; i < device.length; i++) tries.push((device[i] || '').split('-')[0]);
+        for (var k = 0; k < tries.length; k++) if (tries[k] && text[tries[k]]) return tries[k];
+        return 'en';
+      }
+      var lang = pickLanguage();
+      var t = text[lang];
+      var stages = t.stages;
+      document.documentElement.lang = lang;
+      document.getElementById('rpl-status').textContent = stages[0];
+      document.getElementById('rpl-slow').textContent = t.slow;
       var loader = document.getElementById('rpl-loader');
       var bars = loader.querySelectorAll('.bar span');
-      document.getElementById('rpl-tip').innerHTML = tips[Math.floor(Math.random() * tips.length)];
+      document.getElementById('rpl-tip').innerHTML = t.tips[Math.floor(Math.random() * t.tips.length)];
       // Called by flutter_bootstrap.js as the app starts.
       window.rplStage = function (i) {
         for (var k = 0; k < bars.length; k++) bars[k].classList.toggle('on', k < i);

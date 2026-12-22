@@ -1023,4 +1023,50 @@ const Map<String, LessonText> lessonsId = {
       ],
     ),
   ),
+  'led': LessonText(
+    title: 'LED & dioda',
+    summary: 'Dioda hanya membiarkan arus mengalir ke satu arah. LED adalah dioda yang menyala, dan selalu butuh resistor untuk membatasi arusnya.',
+    tryThis: [
+      'Atur R supaya LED mendapat 15 mA. Periksa jawabanmu dengan R = (V_s − V_f)/I.',
+      'Geser R turun ke 0 Ω. Tanpa resistor, arus melonjak dan LED terbakar. Lalu pasang LED yang baru.',
+      'Balik LED-nya. Dioda hanya menghantarkan arus ke satu arah, jadi tidak ada arus dan LED tetap gelap.',
+      'Ganti warnanya. Biru butuh sekitar 3 V, jadi dari catu 3,3 V hampir tidak ada tegangan tersisa untuk mendorong arus.',
+      'Turunkan catu daya di bawah V_f. LED tetap mati: ia butuh setidaknya tegangan majunya sebelum ada arus yang mengalir.',
+    ],
+    realWorld: 'Dari pin Arduino 5 V, LED merah (V_f ≈ 2 V) pada 15 mA butuh R = (5 − 2) / 0,015 = 200 Ω. Toko menjual 220 Ω, ukuran standar berikutnya, yang memberi sekitar 14 mA.',
+    assumptions: [
+      'LED dianggap punya tegangan maju tetap V_f: tidak ada arus di bawahnya, arus berapa pun di atasnya. LED sungguhan mulai menyala redup sedikit di bawah V_f, dan tegangannya naik sedikit saat arus bertambah.',
+      'Hambatan kecil LED itu sendiri (beberapa ohm) diabaikan, jadi dengan R = 0 arus ditampilkan tak terbatas.',
+      'Jika dibalik, LED memblokir arus sepenuhnya. LED sungguhan hanya bisa menahan sekitar 5 V terbalik sebelum rusak.',
+      'Batas terbakar diambil 30 mA, umum untuk LED kecil 5 mm. Periksa datasheet LED-mu.',
+    ],
+    variables: [
+      ('Tegangan catu', 'Baterai atau pin Arduino, misalnya 5 V.'),
+      ('Tegangan maju', 'Tegangan yang dipakai LED saat menyala. Tergantung warnanya: sekitar 2 V untuk merah, 3 V untuk biru dan putih.'),
+      ('Tegangan pada resistor', 'Sisanya: V_s − V_f.'),
+      ('Arus LED', 'Menentukan kecerahan. Kebanyakan LED kecil butuh 10–20 mA (0,010–0,020 A), dan di atas sekitar 30 mA akan terbakar.'),
+      ('Resistor seri', 'Membatasi arus. Tanpanya, arus hanya dibatasi oleh hambatan kabel yang sangat kecil.'),
+      ('Daya resistor', 'Panas di resistor. Resistor biasa ¼ W (0,25 W) cukup untuk satu LED.'),
+    ],
+    code: CodeText(
+      title: 'Kedipkan LED dengan aman',
+      notes: {
+        0: 'LED dan resistor 220 Ω-nya dipasang dari pin 9 ke GND. Kaki panjang (anoda) menghadap pin.',
+        2: 'Berjalan sekali saat dinyalakan.',
+        3: 'Pin akan mengalirkan arus keluar ke LED.',
+        6: 'Berjalan berulang-ulang.',
+        7: 'Pin ke 5 V: arus mengalir lewat resistor dan LED, dan LED menyala.',
+        8: 'Tunggu setengah detik (500 ms).',
+        9: 'Pin ke 0 V: tidak ada tegangan, tidak ada arus, LED padam.',
+      },
+      inputs: [
+        'Pin digital mana pun. Pin 9 juga bisa meredupkan LED dengan analogWrite() (PWM).',
+      ],
+      tips: [
+        'Pin Arduino Uno sebaiknya memberi paling banyak 20 mA. Dengan 220 Ω dan LED merah, arusnya sekitar 14 mA, jadi aman.',
+        'Kalau LED tidak menyala, balik posisinya: kaki pendek (katoda, sisi datar) ke GND.',
+        'Untuk menyalakan banyak LED atau strip LED yang terang, pakai transistor, bukan pin itu sendiri (lihat pelajaran BJT).',
+      ],
+    ),
+  ),
 };
