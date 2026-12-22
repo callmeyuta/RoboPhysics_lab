@@ -163,6 +163,26 @@ class _CircuitPainter extends CustomPainter {
         _resistor(canvas, tl, tr, labels[0]);
         _capacitor(canvas, tr, br, labels[1]);
         _line(canvas, br, bl);
+      case CircuitLayout.led:
+        // Battery → R → LED (anode at the top, pointing down to the cathode bar) → back to the battery.
+        _battery(canvas, tl, bl);
+        _resistor(canvas, tl, tr, labels[0]);
+        final mid = Offset(right, (top + bottom) / 2);
+        _line(canvas, tr, mid - const Offset(0, 9));
+        _line(canvas, mid + const Offset(0, 9), br);
+        final tri = Path()
+          ..moveTo(mid.dx - 11, mid.dy - 9)
+          ..lineTo(mid.dx + 11, mid.dy - 9)
+          ..lineTo(mid.dx, mid.dy + 9)
+          ..close();
+        canvas.drawPath(tri, Paint()..color = background);
+        canvas.drawPath(tri, _part);
+        canvas.drawLine(mid + const Offset(-11, 9), mid + const Offset(11, 9), _part);
+        for (final dy in [-6.0, 2.0]) {
+          canvas.drawLine(mid + Offset(14, dy), mid + Offset(24, dy - 8), _part);
+        }
+        _text(canvas, 'LED', mid + const Offset(-16, 0), anchor: Alignment.centerRight, color: dim, size: 11);
+        _line(canvas, br, bl);
       case CircuitLayout.transistor:
         // Pin → R_B → base. Collector up to the motor and the supply, emitter to ground.
         final base = Offset((left + right) / 2 + 10, (top + bottom) / 2 + 8);

@@ -167,6 +167,88 @@ final electronicsQuestions = <PracticeTemplate>[
             solution: px('Series = AND, parallel = OR.'),
           )),
 
+  // ───────────────────────────── LEDs & diodes ─────────────────────────────
+  PracticeTemplate('led.resistor', 'led', PracticeKind.calculation, (r) {
+    final (name, vf) = _ledPick(r);
+    final vs = r.pick([5.0, 9.0, 12.0]), ma = r.pick([10.0, 15.0, 20.0]);
+    final res = (vs - vf) / (ma / 1000);
+    return numberQuestion(
+      prompt: px('A {0} LED (V_f = {1} V) runs from a {2} V supply. What series resistor gives it {3} mA?',
+          [name, num2(vf), num2(vs), num2(ma)]),
+      answer: res,
+      unit: 'Ω',
+      formula: Formula(r'R = \dfrac{V_s - V_f}{I}', const Quantity('R', 'Ω'),
+          const [Quantity('V_s', 'V'), Quantity('V_f', 'V'), Quantity('I', 'mA')], (x) => (x[0] - x[1]) / (x[2] / 1000),
+          example: [vs, vf, ma]),
+      mistakes: [
+        Mistake(vs / (ma / 1000), px(r'The LED uses $V_f$ of the supply. Only $V_s - V_f$ is left across the resistor.')),
+        Mistake(vf / (ma / 1000), px(r"That is the LED's own voltage. The resistor gets what is **left over**: $V_s - V_f$.")),
+      ],
+      hint: px(r'First find the voltage left for the resistor, $V_s - V_f$. Then use $R = V/I$ with the current in amps.'),
+      solution: steps([
+        tex(r'V_R = V_s - V_f = #0 - #1 = #2\ \text{V}', [vs, vf, vs - vf]),
+        tex(r'R = \dfrac{V_R}{I} = \dfrac{#0}{#1\ \text{A}} = #2\ \Omega', [vs - vf, ma / 1000, res]),
+      ]),
+    );
+  }),
+  PracticeTemplate('led.current', 'led', PracticeKind.calculation, (r) {
+    final (name, vf) = _ledPick(r);
+    final vs = r.pick([5.0, 9.0, 12.0]), res = r.pick([220.0, 330.0, 470.0, 680.0, 1000.0]);
+    final ma = (vs - vf) / res * 1000;
+    return numberQuestion(
+      prompt: px('A {0} LED (V_f = {1} V) and a {2} Ω resistor are in series on a {3} V supply. What current flows, in mA?',
+          [name, num2(vf), num2(res), num2(vs)]),
+      answer: ma,
+      unit: 'mA',
+      formula: Formula(r'I = \dfrac{V_s - V_f}{R}', const Quantity('I', 'mA'),
+          const [Quantity('V_s', 'V'), Quantity('V_f', 'V'), Quantity('R', 'Ω')], (x) => (x[0] - x[1]) / x[2] * 1000,
+          example: [vs, vf, res]),
+      mistakes: [
+        Mistake(vs / res * 1000, px(r'The LED uses $V_f$ of the supply. Only $V_s - V_f$ is left across the resistor.')),
+        Mistake(vf / res * 1000, px(r"That is the LED's own voltage. The resistor gets what is **left over**: $V_s - V_f$.")),
+      ],
+      solution: steps([
+        tex(r'V_R = V_s - V_f = #0 - #1 = #2\ \text{V}', [vs, vf, vs - vf]),
+        tex(r'I = \dfrac{V_R}{R} = \dfrac{#0}{#1} = #2\ \text{mA}', [vs - vf, res, ma]),
+      ]),
+    );
+  }),
+  PracticeTemplate(
+      'led.polarity',
+      'led',
+      PracticeKind.theory,
+      (r) => choiceQuestion(
+            r,
+            prompt: px(
+                'An LED and its resistor are wired the wrong way round: the long leg (anode) goes to GND and the short leg (cathode) towards +5 V. What happens?'),
+            correct: Choice(px('It stays dark: no current flows'),
+                why: px('A diode lets current through one way only, from the anode (+) to the cathode (−). Turn it round and it lights.')),
+            wrong: [
+              Choice(px('It lights, but more dimly'), why: px('A reversed diode blocks almost completely, so there is no glow at all.')),
+              Choice(px('It burns out at once'),
+                  why: px('Backwards, almost no current flows, so nothing heats up. It only breaks down at about 5 V or more reversed.')),
+              Choice(px('It lights normally: LEDs work both ways'), why: px('That is true for a resistor or a lamp, but not for a diode.')),
+            ],
+            solution: px('A diode is a one-way valve for current: from the anode (long leg) to the cathode (short leg, flat side).'),
+          )),
+  PracticeTemplate(
+      'led.whyResistor',
+      'led',
+      PracticeKind.theory,
+      (r) => choiceQuestion(
+            r,
+            prompt: px('Why does an LED on a 5 V supply need a resistor in series?'),
+            correct: Choice(px('To limit the current'),
+                why: px('Once the supply is above V_f, the LED itself hardly limits the current. Without a resistor it burns out.')),
+            wrong: [
+              Choice(px('To set the colour of the light'), why: px('The colour comes from the material inside the LED, not the resistor.')),
+              Choice(px('To stop current flowing backwards'), why: px('That is what the diode does by itself. The resistor limits the forward current.')),
+              Choice(px('Only on 12 V: at 5 V it is fine without one'),
+                  why: px('Any supply above V_f pushes far too much current without a resistor, 5 V included.')),
+            ],
+            solution: px(r'$I = (V_s - V_f)/R$. With $R = 0$ nothing limits the current.'),
+          )),
+
   // ───────────────────────────── Voltage divider ─────────────────────────────
   PracticeTemplate('divider.vout', 'voltage-divider', PracticeKind.calculation, (r) {
     final vin = r.pick([5.0, 9.0, 12.0]), r1 = r.pick([1000.0, 2200.0, 4700.0, 10000.0]), r2 = r.pick([1000.0, 3300.0, 4700.0, 10000.0]);
@@ -451,6 +533,43 @@ final electronicsQuestions = <PracticeTemplate>[
       ]),
     );
   }),
+  PracticeTemplate('led.build', 'led', PracticeKind.build, (r) {
+    final (name, vf) = _ledPick(r);
+    final vs = r.pick([5.0, 9.0, 12.0]);
+    // Only resistors that give a safe, visible current (5–25 mA).
+    final fits = [
+      for (final x in const [100.0, 150.0, 220.0, 330.0, 470.0, 680.0, 1000.0])
+        if ((vs - vf) / x >= 0.005 && (vs - vf) / x <= 0.025) x
+    ];
+    final rTrue = r.pick(fits);
+    final target = double.parse(num2((vs - vf) / rTrue * 1000));
+    return buildQuestion(
+      prompt: px('**Build it:** a {0} LED (V_f = {1} V) runs from a {2} V supply. Pick the resistor that gives it {3} mA.',
+          [name, num2(vf), num2(vs), num2(target)]),
+      answer: BuildAnswer(
+        layout: CircuitLayout.led,
+        supply: vs,
+        parts: const [BuildPart('R', 'Ω', resistorKit)],
+        resultLabel: 'I',
+        unit: 'mA',
+        measure: (p) => (vs - vf) / p[0] * 1000,
+        target: target,
+        tooHigh: px('Too much current: the LED could burn out. Pick a **bigger** resistor.'),
+        tooLow: px('Too little current: the LED is dim. Pick a **smaller** resistor.'),
+        diagnose: (p) => _near(vs / p[0] * 1000, target)
+            ? px(r'Remember the LED uses $V_f$: only $V_s - V_f$ is left across the resistor.')
+            : null,
+        example: [rTrue],
+      ),
+      formula: Formula(r'R = \dfrac{V_s - V_f}{I}', const Quantity('R', 'Ω'),
+          const [Quantity('V_s', 'V'), Quantity('V_f', 'V'), Quantity('I', 'mA')], (x) => (x[0] - x[1]) / (x[2] / 1000),
+          example: [vs, vf, target]),
+      solution: steps([
+        tex(r'R = \dfrac{V_s - V_f}{I} = \dfrac{#0 - #1}{#2\ \text{A}} \approx #3\ \Omega', [vs, vf, target / 1000, (vs - vf) / (target / 1000)]),
+        px('One part that works: {0}.', ['R = ${num2(rTrue)} Ω']),
+      ]),
+    );
+  }),
   PracticeTemplate('sp.buildSeries', 'series-parallel', PracticeKind.build, (r) {
     final a = r.pick([100.0, 220.0, 330.0, 470.0, 680.0, 1000.0]), b = r.pick([100.0, 150.0, 220.0, 330.0, 1000.0, 2200.0]);
     final target = a + b;
@@ -636,6 +755,13 @@ final electronicsQuestions = <PracticeTemplate>[
     );
   }),
 ];
+
+/// A common LED colour (its name, ready to show) and its forward voltage, as in the LED lab.
+(String, double) _ledPick(math.Random r) => switch (r.nextInt(3)) {
+      0 => (px('red'), 2.0),
+      1 => (px('green'), 2.2),
+      _ => (px('blue'), 3.0),
+    };
 
 /// True when [x] is within 3 % of [target] (the same tolerance as a build answer).
 bool _near(double x, double target) => (x - target).abs() <= 0.03 * target.abs();

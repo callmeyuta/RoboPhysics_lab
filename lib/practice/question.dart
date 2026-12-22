@@ -136,7 +136,7 @@ class Formula {
 }
 
 /// How a "build a circuit" question is drawn.
-enum CircuitLayout { single, series, parallel, divider, rc, transistor }
+enum CircuitLayout { single, series, parallel, divider, rc, transistor, led }
 
 /// A part's value the way it is printed on real parts and in shops: 10 kΩ, not 10000 Ω.
 String partValue(double v, String unit) {
