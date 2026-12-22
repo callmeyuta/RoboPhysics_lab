@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -25,18 +26,66 @@ class TemplateStats {
   bool get mastered => streak >= 2;
 }
 
-/// The student's practice history for this visit, and the choice of what to practise next:
+/// Where practice progress is kept between visits (the browser's localStorage on the web).
+abstract class PracticeSaver {
+  String? load();
+  void save(String data);
+  void clear();
+}
+
+/// The student's practice history, and the choice of what to practise next:
 /// patterns they got wrong come back soonest, new ones next, mastered ones rarely.
-/// Nothing is saved: closing or reloading the site starts afresh, so a shared computer keeps no one's results.
+/// With a [saver] the history is kept in this browser only (no account, nothing sent anywhere);
+/// "Start over" wipes it, so a student on a shared computer can leave nothing behind.
 class PracticeStore extends ChangeNotifier {
-  PracticeStore({List<PracticeTemplate>? bank, math.Random? random})
+  PracticeStore({List<PracticeTemplate>? bank, math.Random? random, this.saver})
       : bank = bank ?? practiceBank,
-        _random = random ?? math.Random();
+        _random = random ?? math.Random() {
+    _load();
+  }
 
   final List<PracticeTemplate> bank;
   final math.Random _random;
+  final PracticeSaver? saver;
   final _stats = <String, TemplateStats>{};
   int _tick = 0;
+
+  /// Bump when the saved shape changes; older saves are then ignored rather than misread.
+  static const saveVersion = 1;
+
+  /// The history as text: {"v":1,"tick":N,"stats":{"patternId":[tries, firstTryRight, streak, lastRight, lastSeen]}}.
+  String toJson() => jsonEncode({
+        'v': saveVersion,
+        'tick': _tick,
+        'stats': {
+          for (final e in _stats.entries)
+            e.key: [e.value.tries, e.value.firstTryRight, e.value.streak, e.value.lastRight ? 1 : 0, e.value.lastSeen],
+        },
+      });
+
+  void _load() {
+    final data = saver?.load();
+    if (data == null) return;
+    try {
+      final map = jsonDecode(data) as Map<String, dynamic>;
+      if (map['v'] != saveVersion) return;
+      final known = {for (final t in bank) t.id};
+      final stats = <String, TemplateStats>{};
+      for (final e in (map['stats'] as Map<String, dynamic>).entries) {
+        if (!known.contains(e.key)) continue; // a question pattern removed or renamed since
+        final v = (e.value as List).cast<int>();
+        stats[e.key] = TemplateStats(tries: v[0], firstTryRight: v[1], streak: v[2], lastRight: v[3] == 1, lastSeen: v[4]);
+      }
+      _stats.addAll(stats);
+      _tick = map['tick'] as int;
+    } catch (_) {
+      // Damaged save: start fresh rather than fail.
+      _stats.clear();
+      _tick = 0;
+    }
+  }
+
+  void _save() => saver?.save(toJson());
 
   TemplateStats? statsOf(String templateId) => _stats[templateId];
 
@@ -124,12 +173,15 @@ class PracticeStore extends ChangeNotifier {
     } else {
       s.streak = 0;
     }
+    _save();
     notifyListeners();
   }
 
+  /// Forgets everything, including the copy saved in the browser.
   void reset() {
     _stats.clear();
     _tick = 0;
+    saver?.clear();
     notifyListeners();
   }
 }

@@ -399,6 +399,198 @@ class _SwitchPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
+// ───────────────────────── LEDs & diodes ─────────────────────────
+
+/// An LED colour and the forward voltage it uses up when lit.
+class LedColour {
+  const LedColour(this.name, this.vf, this.light);
+  final String name;
+  final double vf;
+  final Color light;
+}
+
+const ledColours = [
+  LedColour('Red', 2.0, Color(0xFFFF5252)),
+  LedColour('Yellow', 2.1, Color(0xFFFFC107)),
+  LedColour('Green', 2.2, Color(0xFF43A047)),
+  LedColour('Blue', 3.0, Color(0xFF2979FF)),
+  LedColour('White', 3.0, Color(0xFFB0BEC5)),
+];
+
+/// Current ratings of a small 5 mm LED: 20 mA is its normal maximum, above 30 mA it burns out.
+const ledRated = 0.020, ledBurn = 0.030;
+
+/// The LED current for supply [vs], resistor [r] and forward voltage [vf] (the fixed-V_f model of the lesson).
+/// Infinite when there is no resistor and the supply is above V_f.
+/// The LED current as shown: '0 mA' when it is dark (not '0 μA'), '∞' with no resistor.
+String _ledAmps(double i) => i == 0 ? '0 mA' : (i.isFinite ? fmtAmps(i) : '∞');
+
+double ledCurrent(double vs, double r, double vf, {bool reversed = false}) {
+  if (reversed || vs <= vf) return 0;
+  if (r < 0.5) return double.infinity;
+  return (vs - vf) / r;
+}
+
+class LedLab extends StatefulWidget {
+  const LedLab({super.key});
+
+  @override
+  State<LedLab> createState() => _LedLabState();
+}
+
+class _LedLabState extends State<LedLab> with SingleTickerProviderStateMixin {
+  double vs = 5, r = 220;
+  int colour = 0;
+  bool reversed = false;
+
+  /// Too much current destroys the LED for good: it stays dark until a new one is fitted.
+  bool burnt = false;
+  late final SimClock clock = SimClock(this);
+
+  @override
+  void dispose() {
+    clock.dispose();
+    super.dispose();
+  }
+
+  void _change(VoidCallback f) => setState(() {
+        f();
+        if (ledCurrent(vs, r, ledColours[colour].vf, reversed: reversed) > ledBurn) burnt = true;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = VizColors.of(context);
+    final led = ledColours[colour];
+    final i = burnt ? 0.0 : ledCurrent(vs, r, led.vf, reversed: reversed);
+    final vr = i > 0 && i.isFinite ? vs - led.vf : 0.0;
+    final (status, statusColour) = burnt
+        ? (tl('Burnt out'), c.danger)
+        : reversed
+            ? (tl('Off: reversed, the diode blocks'), c.textDim)
+            : vs <= led.vf
+                ? (tl('Off: supply below V_f'), c.textDim)
+                : i < 0.002
+                    ? (tl('Very dim'), c.textDim)
+                    : i <= ledRated
+                        ? (tl('Good'), c.good)
+                        : (tl('Too much current: it will wear out fast'), c.danger);
+    return LabLayout(
+      canvas: CanvasBox(painter: _LedPainter(vs, r, led, reversed, burnt, clock, c)),
+      readouts: [
+        Readout('LED', status, color: statusColour),
+        Readout(tl('Current I = (V_s − V_f) / R'), _ledAmps(i), color: c.accent),
+        Readout(tl('Across the resistor V_R'), fmt(vr, 2), unit: 'V', color: c.secondary),
+        Readout(tl('Resistor heat P_R'), i.isFinite ? fmt(vr * i * 1000, 0) : '∞', unit: 'mW', color: c.danger),
+        Readout(tl('Resistor for 15 mA'), vs > led.vf ? fmtOhms((vs - led.vf) / 0.015) : '—', color: c.primary),
+      ],
+      controls: [
+        ChoiceRow<int>(
+          label: tl('LED colour (sets V_f)'),
+          value: colour,
+          options: {for (final (k, l) in ledColours.indexed) k: '${tl(l.name)} ${fmt(l.vf, 1)} V'},
+          onChanged: (x) => _change(() => colour = x),
+        ),
+        ParamSlider(symbol: 'V_s', label: tl('Supply voltage'), value: vs, min: 0, max: 12, unit: 'V',
+            color: c.primary, onChanged: (x) => _change(() => vs = x)),
+        ParamSlider(symbol: 'R', label: tl('Series resistor (0 = no resistor)'), value: r, min: 0, max: 1000, unit: 'Ω',
+            decimals: 0, color: c.secondary, onChanged: (x) => _change(() => r = x)),
+        ToggleRow(label: tl('Flip the LED round'), value: reversed, onChanged: (x) => _change(() => reversed = x)),
+        if (burnt)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: FilledButton.tonalIcon(
+              key: const ValueKey('led.replace'),
+              onPressed: () => _change(() {
+                burnt = false;
+                // A new LED in the same circuit would burn out again at once, so turn the resistor up to a safe value.
+                final safe = vs > led.vf ? (vs - led.vf) / 0.015 : r;
+                if (ledCurrent(vs, r, led.vf, reversed: reversed) > ledBurn) r = safe.clamp(0, 1000).roundToDouble();
+              }),
+              icon: const Icon(Icons.autorenew, size: 18),
+              label: Text(tl('Fit a new LED (and a safer resistor)')),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LedPainter extends CustomPainter {
+  _LedPainter(this.vs, this.r, this.led, this.reversed, this.burnt, this.clock, this.c) : super(repaint: clock);
+  final double vs, r;
+  final LedColour led;
+  final bool reversed, burnt;
+  final SimClock clock;
+  final VizColors c;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final i = burnt ? 0.0 : ledCurrent(vs, r, led.vf, reversed: reversed);
+    final shown = i.isFinite ? i : ledBurn * 2;
+    final l = 44.0, t = 60.0, rr = size.width * 0.46, b = size.height - 46;
+    final topL = Offset(l, t), tr = Offset(rr, t), br = Offset(rr, b), bl = Offset(l, b);
+
+    drawResistor(canvas, topL, tr, c.text, c.secondary, glow: (vs - led.vf) * shown / 0.25);
+    drawBattery(canvas, bl, topL, c.text, c.primary);
+    drawWire(canvas, [br, bl], c.text);
+    // Forward: the triangle points down, from + (anode, long leg) to − (cathode, the bar).
+    final brightness = burnt ? 0.0 : math.sqrt((shown / ledRated).clamp(0.0, 1.0));
+    reversed
+        ? drawLed(canvas, br, tr, c.text, c.text, brightness: 0, light: led.light)
+        : drawLed(canvas, tr, br, c.text, c.text, brightness: brightness, light: led.light);
+    final ledMid = Offset(rr, (t + b) / 2);
+    if (burnt) {
+      final x = strokePaint(c.danger, 3);
+      canvas.drawLine(ledMid + const Offset(-14, -14), ledMid + const Offset(14, 14), x);
+      canvas.drawLine(ledMid + const Offset(14, -14), ledMid + const Offset(-14, 14), x);
+    }
+    drawCurrentDots(canvas, [topL, tr, br, bl, topL], dotSpeed(shown, 0.03), clock.time, c.accent);
+    drawMeter(canvas, Offset((l + rr) / 2, b), 'A', _ledAmps(i), c, color: c.accent);
+
+    // How the supply is shared out: V_R across the resistor, V_f across the LED.
+    drawText(canvas, '+', Offset(l - 22, (t + b) / 2 - 22), color: c.primary, size: 16, weight: FontWeight.w800);
+    drawText(canvas, 'V_s = ${fmt(vs, 1)} V', Offset(l + 22, (t + b) / 2), color: c.primary, size: 13,
+        weight: FontWeight.w800, anchor: Alignment.centerLeft, background: c.background);
+    final on = i > 0 && !burnt;
+    drawText(canvas, 'R = ${fmtOhms(r)}', Offset((l + rr) / 2, t - 18), color: c.secondary, size: 13, weight: FontWeight.w800,
+        anchor: Alignment.bottomCenter);
+    drawText(canvas, 'V_R = ${fmt(on && i.isFinite ? vs - led.vf : 0, 2)} V', Offset((l + rr) / 2, t + 16), color: c.secondary,
+        size: 11, weight: FontWeight.w700, anchor: Alignment.topCenter, background: c.background);
+    final across = burnt || reversed || !on ? vs : led.vf;
+    drawText(canvas, 'V_LED = ${fmt(across, 2)} V', ledMid + const Offset(-30, 0), color: c.text, size: 11,
+        weight: FontWeight.w700, anchor: Alignment.centerRight, background: c.background);
+    drawText(canvas, burnt ? tl('burnt out') : (reversed ? tl('reversed') : tl(led.name)), ledMid + const Offset(26, -28),
+        color: burnt ? c.danger : c.textDim, size: 11, weight: FontWeight.w700, anchor: Alignment.centerLeft);
+    drawText(canvas, tl('dots = current flowing + → −'), const Offset(10, 8), color: c.textDim, size: 11);
+
+    // Current against supply voltage: nothing until V_f, then a straight line of slope 1/R.
+    const yMax = 40.0;
+    final g = Graph(Rect.fromLTWH(size.width * 0.6, 30, size.width * 0.37, size.height - 66), xMin: 0, xMax: 12, yMin: 0, yMax: yMax);
+    canvas.drawRect(Rect.fromPoints(g.map(0, 10), g.map(12, 20)), fillPaint(c.good.withValues(alpha: 0.12)));
+    canvas.drawRect(Rect.fromPoints(g.map(0, 30), g.map(12, yMax)), fillPaint(c.danger.withValues(alpha: 0.12)));
+    g.drawFrame(canvas, c, xLabel: tl('V_s (volts)'), yLabel: tl('I (mA)'));
+    drawText(canvas, tl('good 10–20 mA'), g.map(11.8, 15), color: c.good, size: 10, weight: FontWeight.w700, anchor: Alignment.centerRight);
+    drawText(canvas, tl('burns out'), g.map(11.8, 35), color: c.danger, size: 10, weight: FontWeight.w700, anchor: Alignment.centerRight);
+    final line = strokePaint(reversed ? c.textDim : c.accent, 2.6);
+    if (reversed) {
+      g.plot(canvas, const [Offset(0, 0), Offset(12, 0)], line);
+    } else if (r < 0.5) {
+      g.plot(canvas, [const Offset(0, 0), Offset(led.vf, 0), Offset(led.vf, yMax * 1.2)], line);
+    } else {
+      g.plot(canvas, [const Offset(0, 0), Offset(led.vf, 0), Offset(12, (12 - led.vf) / r * 1000)], line);
+    }
+    drawText(canvas, 'V_f = ${fmt(led.vf, 1)} V', g.map(led.vf, 0) + const Offset(3, -4), color: c.textDim, size: 10,
+        anchor: Alignment.bottomLeft, background: c.background);
+    final now = reversed ? 0.0 : (i.isFinite ? i * 1000 : yMax);
+    final p = g.map(vs, math.min(now, yMax));
+    canvas.drawCircle(p, 6, fillPaint(c.accent));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
 // ───────────────────────── Voltage divider ─────────────────────────
 
 class VoltageDividerLab extends StatefulWidget {
