@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboPhysics Lab: loading screen demo</title>
+<style>
+  /* Same colours as the app: Material 3 scheme from the seed #2563EB, light or dark like the computer. */
+  :root {
+    --bg: #f9f9ff; --surface: #ededf4; --text: #1a1b20; --dim: #44474f;
+    --primary: #3a5ba9; --track: #d9dbe5; --container: #dae2ff;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111318; --surface: #1e2025; --text: #e2e2e9; --dim: #c4c6d0;
+            --primary: #b2c5ff; --track: #33353a; --container: #2b4678; }
+  }
+  :root[data-theme="light"] { --bg: #f9f9ff; --surface: #ededf4; --text: #1a1b20; --dim: #44474f;
+            --primary: #3a5ba9; --track: #d9dbe5; --container: #dae2ff; }
+  :root[data-theme="dark"] { --bg: #111318; --surface: #1e2025; --text: #e2e2e9; --dim: #c4c6d0;
+            --primary: #b2c5ff; --track: #33353a; --container: #2b4678; }
+
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* ───── The loading screen (this part goes into web/index.html) ───── */
+  #rpl-loader {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; background: var(--bg); transition: opacity 200ms var(--ease-out);
+  }
+  #rpl-loader.done { opacity: 0; pointer-events: none; }
+
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 40px; height: 40px; fill: var(--primary); }
+  .brand h1 { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -0.01em; }
+
+  /* A pendulum: the app's own subject, and a calm "still working" signal. */
+  .pendulum { width: 120px; height: 96px; position: relative; }
+  .pendulum .ceiling { position: absolute; top: 0; left: 30px; width: 60px; height: 3px; border-radius: 2px; background: var(--dim); opacity: .5; }
+  .pendulum .arm { position: absolute; top: 2px; left: 59px; width: 2px; height: 72px; background: var(--dim);
+    transform-origin: 1px 0; animation: swing 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+  .pendulum .bob { position: absolute; bottom: -9px; left: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--primary); }
+  @keyframes swing { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
+
+  .steps { width: min(340px, 80vw); }
+  .bar { display: flex; gap: 6px; }
+  .bar span { flex: 1; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; position: relative; }
+  .bar span::after { content: ""; position: absolute; inset: 0; background: var(--primary);
+    transform: scaleX(0); transform-origin: left; transition: transform 300ms var(--ease-out); }
+  .bar span.on::after { transform: scaleX(1); }
+  .status { margin-top: 10px; font-size: 14px; color: var(--dim); text-align: center; min-height: 20px; }
+
+  .tip { max-width: min(440px, 86vw); text-align: center; font-size: 14px; line-height: 1.45; color: var(--dim);
+    background: var(--surface); padding: 12px 16px; border-radius: 12px; }
+  .tip b { color: var(--text); }
+  .slow { font-size: 13px; color: var(--dim); text-align: center; max-width: min(420px, 86vw); opacity: 0; transition: opacity 300ms ease; }
+  .slow.show { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pendulum .arm { animation: none; transform: rotate(-20deg); }
+    .bar span::after { transition: none; }
+  }
+
+  /* ───── Demo only: a stand-in for the app, and the demo controls ───── */
+  #fake-app { padding: 40px; }
+  #fake-app h2 { margin-top: 0; }
+  .demo-bar { position: fixed; right: 12px; top: 12px; z-index: 10;
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; border-radius: 14px;
+    background: var(--container); font-size: 13px; }
+  .demo-bar button { font: inherit; border: 0; border-radius: 9px; padding: 7px 12px; cursor: pointer;
+    background: var(--bg); color: var(--text); transition: transform 120ms var(--ease-out); }
+  .demo-bar button:active { transform: scale(0.97); }
+  .demo-bar .label { align-self: center; color: var(--text); font-weight: 700; padding: 0 4px; }
+</style>
+</head>
+<body>
+
+<div id="fake-app">
+  <h2>RoboPhysics Lab</h2>
+  <p>(Here the real app appears. In the real site the loading screen fades out the moment Flutter draws its first frame.)</p>
+</div>
+
+<!-- ───── The loading screen ───── -->
+<div id="rpl-loader" role="status" aria-live="polite">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z"/></svg>
+    <h1>RoboPhysics Lab</h1>
+  </div>
+  <div class="pendulum" aria-hidden="true"><div class="ceiling"></div><div class="arm"><div class="bob"></div></div></div>
+  <div class="steps">
+    <div class="bar"><span></span><span></span><span></span></div>
+    <div class="status" id="rpl-status">Downloading the app…</div>
+  </div>
+  <div class="tip" id="rpl-tip"></div>
+  <div class="slow" id="rpl-slow">Still loading: the first visit downloads about 5 MB. After that, the site opens almost instantly.</div>
+</div>
+
+<div class="demo-bar">
+  <span class="label">Demo</span>
+  <button onclick="run(1)">Replay</button>
+  <button onclick="run(4)">Replay on a slow connection</button>
+  <button onclick="setTheme('light')">Light</button>
+  <button onclick="setTheme('dark')">Dark</button>
+</div>
+
+<script>
+  // One short fact per visit, so the wait teaches something. (The real loader would pick the student's language.)
+  const tips = [
+    'A pendulum\'s period depends on its <b>length</b>, not on how heavy the bob is.',
+    'A red LED uses about <b>2 V</b>. The resistor takes the rest of the supply.',
+    'Doubling a gear ratio <b>doubles the torque</b> and halves the speed.',
+    'Robots measure angles in <b>radians</b>: 180° = π ≈ 3.14.',
+    'PID: <b>P</b> reacts to the error now, <b>I</b> to the past, <b>D</b> to where it\'s heading.',
+    'An arm can usually reach a point two ways: <b>elbow up</b> or <b>elbow down</b>.',
+  ];
+  const stages = ['Downloading the app…', 'Starting the drawing engine…', 'Opening the labs…'];
+  const loader = document.getElementById('rpl-loader');
+  const status = document.getElementById('rpl-status');
+  const bars = loader.querySelectorAll('.bar span');
+  const slow = document.getElementById('rpl-slow');
+  let timers = [];
+
+  function stage(i) {
+    bars.forEach((b, k) => b.classList.toggle('on', k < i));
+    if (i < stages.length) status.textContent = stages[i];
+  }
+
+  // Demo: fake the three real stages of a Flutter start-up. The real version calls stage(1) when
+  // main.dart.js has downloaded, stage(2) when the engine is ready, and hides the screen on the first frame.
+  function run(speed) {
+    timers.forEach(clearTimeout); timers = [];
+    loader.classList.remove('done');
+    slow.classList.remove('show');
+    document.getElementById('rpl-tip').innerHTML = tips[Math.floor(Math.random() * tips.length)];
+    stage(0);
+    const at = (ms, f) => timers.push(setTimeout(f, ms * speed));
+    at(1400, () => stage(1));
+    at(2300, () => stage(2));
+    at(2900, () => { stage(3); loader.classList.add('done'); });
+    timers.push(setTimeout(() => slow.classList.add('show'), 6000)); // only shows if it really is slow
+  }
+
+  function setTheme(t) { document.documentElement.dataset.theme = t; }
+  run(1);
+</script>
+</body>
+</html>
